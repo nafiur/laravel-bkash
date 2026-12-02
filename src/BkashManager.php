@@ -6,6 +6,7 @@ use Nafiur\Bkash\Client\BkashHttpClient;
 use Nafiur\Bkash\Client\TokenManager;
 use Nafiur\Bkash\Client\VersionProfile;
 use Nafiur\Bkash\Client\VersionRegistry;
+use Nafiur\Bkash\Services\AgreementService;
 use Nafiur\Bkash\Services\PaymentService;
 use Nafiur\Bkash\Services\RefundService;
 
@@ -56,6 +57,11 @@ class BkashManager
     public function payment(): PaymentService
     {
         return new PaymentService($this->client(), $this->config, $this->account);
+    }
+
+    public function agreement(): AgreementService
+    {
+        return new AgreementService($this->client(), $this->config, $this->account);
     }
 
     public function refund(): RefundService

@@ -61,6 +61,35 @@ it('translates legacy response keys to canonical v2 keys', function () {
     ]);
 });
 
+it('builds legacy agreement endpoints on shared paths', function () {
+    $profile = new V1_2Beta();
+
+    // Legacy has no dedicated agreement create/execute paths; they share
+    // the payment endpoints, discriminated by the `mode` body field.
+    expect($profile->url('agreement.create'))->toBe('/v1.2.0-beta/tokenized/checkout/create')
+        ->and($profile->url('agreement.execute'))->toBe('/v1.2.0-beta/tokenized/checkout/execute')
+        ->and($profile->url('agreement.query'))->toBe('/v1.2.0-beta/tokenized/checkout/agreement/status')
+        ->and($profile->url('agreement.cancel'))->toBe('/v1.2.0-beta/tokenized/checkout/agreement/cancel');
+});
+
+it('injects the legacy mode discriminator per endpoint', function () {
+    $profile = new V1_2Beta();
+
+    expect($profile->prepareRequest('agreement.create', ['payerReference' => '01700000000']))
+        ->toBe(['payerReference' => '01700000000', 'mode' => '0000'])
+
+        ->and($profile->prepareRequest('agreementPayment.create', ['agreementId' => 'AG1', 'amount' => '100']))
+        ->toBe(['agreementID' => 'AG1', 'amount' => '100', 'mode' => '0001'])
+
+        // Payment without an agreement uses the checkout-URL mode.
+        ->and($profile->prepareRequest('payment.create', ['amount' => '100']))
+        ->toBe(['amount' => '100', 'mode' => '0011'])
+
+        // Non-create endpoints are unaffected.
+        ->and($profile->prepareRequest('payment.execute', ['paymentId' => 'TR1']))
+        ->toBe(['paymentID' => 'TR1']);
+});
+
 it('supports endpoint path overrides', function () {
     $profile = new V2(['payment.create' => 'payment/create2']);
 

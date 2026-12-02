@@ -13,6 +13,7 @@ A modern, secure, and developer-friendly Laravel package for **bKash Tokenized C
 * **Tokenized Checkout v2 First** — Built for the latest official bKash v2 API with optional `v1.2.0-beta` (`v1`) compatibility and dynamic endpoint overrides.
 * **Smart Token Management** — Automatic `id_token` & `refresh_token` caching with `Cache::lock()` protection and transparent `401` retry.
 * **Complete Payment & Refund Flow** — Create, execute, query, search by `trxId`, issue full/partial refunds, and check refund status.
+* **Agreement Flow (Recurring Payments)** — Create/execute/cancel agreements and charge saved agreements with a single PIN, on both v2 and the legacy shared-endpoint format.
 * **Typed DTOs & Domain Exceptions** — Clean `PaymentResponse` and `RefundResponse` objects plus granular exceptions (`BkashAuthException`, `BkashPaymentException`, `BkashRefundException`).
 * **Multi-Account & Multi-Tenant Ready** — Switch accounts via `Bkash::account('secondary')` or pass runtime credentials.
 * **Secure by Default** — `executeSafely()` follows official bKash guidance (Query fallback on timeout/already-completed), local duplicate-refund guard (10-minute window), and a token rate-limit guard (max 2 grant calls/hour).
@@ -194,6 +195,48 @@ if ($refund->isCompleted()) {
 ```php
 $status = Bkash::refund()->status($paymentId, $trxId);
 ```
+
+---
+
+## Agreements (Recurring Payments)
+
+Charge returning customers with a single PIN using the Tokenized Checkout agreement flow.
+
+### Create & Execute an Agreement
+
+```php
+// 1. Start the agreement; redirect the customer to $agreement->bkashUrl().
+$agreement = Bkash::agreement()->create('01700000000'); // payer reference (e.g. customer MSISDN)
+
+// 2. After the success callback, finalize it and store the agreementId.
+$agreement = Bkash::agreement()->execute($paymentId);
+$agreementId = $agreement->agreementId(); // save this with the customer
+```
+
+The customer confirms with wallet number + OTP on bKash's page. Events: `AgreementCreated`, `AgreementExecuted`.
+
+### Manage Agreements
+
+```php
+Bkash::agreement()->status($agreementId);  // query current status
+Bkash::agreement()->cancel($agreementId);  // stop future charges
+```
+
+### Charge Against a Saved Agreement
+
+```php
+// Customer only enters their PIN.
+$payment = Bkash::agreement()->charge([
+    'agreement_id' => $agreementId,
+    'amount' => 250,
+    'invoice' => 'INV-9',
+]);
+
+// After the success callback, finalize with the same safe recovery as payments:
+$payment = Bkash::agreement()->executeChargeSafely($paymentId);
+```
+
+> **Note:** The built-in `GET /bkash/callback` route finalizes *payments*. Agreement flows (and their callbacks) should be handled in your own controller — set `BKASH_ROUTES_ENABLED=false` or point the agreement `callbackURL` at your own route and call `execute()` / `executeChargeSafely()` there.
 
 ---
 

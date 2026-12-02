@@ -19,10 +19,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   request guard) and `status` (full partial-refund history).
 - Typed DTOs (`PaymentResponse`, `RefundResponse`) and domain exceptions carrying
   bKash error code, message, raw response, and context.
-- Events: `PaymentCreated`, `PaymentExecuted`.
-- Callback route + controller using safe execution.
 - Console commands: `bkash:install` (publish config + setup checklist) and
   `bkash:health` (credential validation, optional live token check with `--live`).
+- Agreement flow: `AgreementService` (create/execute/status/cancel agreements,
+  charge saved agreements with `charge()`/`executeChargeSafely()`), with legacy
+  `mode` discriminator (`0000`/`0001`/`0011`) and `agreementID` key translation
+  handled automatically by the v1.2.0-beta profile.
+- Events: `PaymentCreated`, `PaymentExecuted`, `AgreementCreated`, `AgreementExecuted`.
 - Pest test suite (unit + feature with `Http::fake()`).
 - `.gitattributes` for consistent line endings and clean dist exports.
 

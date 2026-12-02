@@ -9,6 +9,7 @@ use Illuminate\Support\Facades\Facade;
  * @method static \Nafiur\Bkash\BkashManager version(?string $version)
  * @method static \Nafiur\Bkash\BkashManager extend(string $name, \Nafiur\Bkash\Client\VersionProfile|string $profile)
  * @method static \Nafiur\Bkash\Services\PaymentService payment()
+ * @method static \Nafiur\Bkash\Services\AgreementService agreement()
  * @method static \Nafiur\Bkash\Services\RefundService refund()
  */
 class Bkash extends Facade

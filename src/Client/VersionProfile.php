@@ -29,4 +29,10 @@ interface VersionProfile
      * Wire response keys => canonical (v2 style) keys for this version.
      */
     public function responseKeyMap(): array;
+
+    /**
+     * Shape the wire request body for a logical endpoint (key translation,
+     * version-specific defaults like legacy `mode`, etc.).
+     */
+    public function prepareRequest(string $logicalEndpoint, array $payload): array;
 }

@@ -73,4 +73,14 @@ abstract class AbstractVersionProfile implements VersionProfile
 
         return $translated;
     }
+
+    /**
+     * Endpoint-aware request shaping. The default applies the key map;
+     * profiles may override to inject version-specific body fields
+     * (e.g. the legacy `mode` discriminator).
+     */
+    public function prepareRequest(string $logicalEndpoint, array $payload): array
+    {
+        return $this->translateRequest($payload);
+    }
 }

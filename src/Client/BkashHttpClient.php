@@ -29,7 +29,7 @@ class BkashHttpClient
     {
         $exceptionClass ??= BkashException::class;
         $url = $this->profile->url($logicalEndpoint);
-        $wirePayload = $this->profile->translateRequest($payload);
+        $wirePayload = $this->profile->prepareRequest($logicalEndpoint, $payload);
 
         $response = $this->request()->post($url, $wirePayload);
 

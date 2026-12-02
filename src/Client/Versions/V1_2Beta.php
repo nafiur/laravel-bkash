@@ -33,10 +33,15 @@ class V1_2Beta extends AbstractVersionProfile
             'payment.search' => 'checkout/general/searchTransaction',
             'refund.create' => 'checkout/payment/refund',
             'refund.status' => 'checkout/payment/refund',
-            'agreement.create' => 'checkout/agreement/create',
-            'agreement.execute' => 'checkout/agreement/execute',
+            // Legacy has no dedicated agreement create/execute paths:
+            // `create` + `mode=0000` creates an agreement, and `execute`
+            // finalizes it (same endpoints as payments, per official docs).
+            'agreement.create' => 'checkout/create',
+            'agreement.execute' => 'checkout/execute',
             'agreement.query' => 'checkout/agreement/status',
             'agreement.cancel' => 'checkout/agreement/cancel',
+            'agreementPayment.create' => 'checkout/create',
+            'agreementPayment.execute' => 'checkout/execute',
         ];
     }
 
@@ -46,6 +51,7 @@ class V1_2Beta extends AbstractVersionProfile
             'paymentId' => 'paymentID',
             'trxId' => 'trxID',
             'refundAmount' => 'amount',
+            'agreementId' => 'agreementID',
         ];
     }
 
@@ -57,6 +63,30 @@ class V1_2Beta extends AbstractVersionProfile
             'customerMsisdn' => 'payerAccount',
             'originalTrxID' => 'originalTrxId',
             'refundTrxID' => 'refundTrxId',
+            'agreementID' => 'agreementId',
         ];
+    }
+
+    /**
+     * Legacy `create` is a shared endpoint discriminated by `mode`:
+     * 0000 = create agreement, 0001 = payment with agreement,
+     * 0011 = payment without agreement (checkout URL).
+     */
+    public function prepareRequest(string $logicalEndpoint, array $payload): array
+    {
+        $payload = $this->translateRequest($payload);
+
+        $mode = match ($logicalEndpoint) {
+            'agreement.create' => '0000',
+            'agreementPayment.create' => '0001',
+            'payment.create' => isset($payload['agreementID']) ? '0001' : '0011',
+            default => null,
+        };
+
+        if ($mode !== null && ! array_key_exists('mode', $payload)) {
+            $payload['mode'] = $mode;
+        }
+
+        return $payload;
     }
 }
