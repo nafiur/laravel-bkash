@@ -1,3 +1,5 @@
+![laravel-bkash banner](./art/banner.png)
+
 # Laravel bKash
 
 Secure, user-friendly Laravel package for **bKash Tokenized Checkout v2**.
