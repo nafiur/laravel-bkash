@@ -1,0 +1,58 @@
+{
+    "name": "nafiur/laravel-bkash",
+    "description": "Secure, user-friendly Laravel package for bKash Tokenized Checkout v2",
+    "keywords": ["laravel", "bkash", "payment", "tokenized-checkout", "bangladesh"],
+    "license": "MIT",
+    "type": "library",
+    "authors": [
+        {
+            "name": "Nafiur"
+        }
+    ],
+    "require": {
+        "php": "^8.2",
+        "illuminate/contracts": "^10.0|^11.0|^12.0",
+        "illuminate/http": "^10.0|^11.0|^12.0",
+        "illuminate/support": "^10.0|^11.0|^12.0"
+    },
+    "require-dev": {
+        "orchestra/testbench": "^8.0|^9.0|^10.0",
+        "pestphp/pest": "^2.0|^3.0",
+        "pestphp/pest-plugin-laravel": "^2.0|^3.0",
+        "laravel/pint": "^1.0",
+        "phpstan/phpstan": "^1.10"
+    },
+    "autoload": {
+        "psr-4": {
+            "Nafiur\\Bkash\\": "src/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "Nafiur\\Bkash\\Tests\\": "tests/"
+        }
+    },
+    "scripts": {
+        "test": "vendor/bin/pest",
+        "format": "vendor/bin/pint",
+        "analyse": "vendor/bin/phpstan analyse"
+    },
+    "extra": {
+        "laravel": {
+            "providers": [
+                "Nafiur\\Bkash\\BkashServiceProvider"
+            ],
+            "aliases": {
+                "Bkash": "Nafiur\\Bkash\\Facades\\Bkash"
+            }
+        }
+    },
+    "config": {
+        "sort-packages": true,
+        "allow-plugins": {
+            "pestphp/pest-plugin": true
+        }
+    },
+    "minimum-stability": "stable",
+    "prefer-stable": true
+}
