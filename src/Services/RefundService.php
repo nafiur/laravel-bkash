@@ -59,6 +59,50 @@ class RefundService
     }
 
     /**
+     * Approval-gated refund: checks the payment against bKash's rules
+     * (Completed state, refundable amount, partial refund count, 60-day
+     * window) and only sends the refund when every check passes.
+     *
+     * This is the safe default for support/staff-facing refund flows:
+     * an unapproved refund never leaves your app.
+     *
+     * @param  array  $data  Same fields as refund(): payment_id, trx_id,
+     *                       refund_amount, sku, reason.
+     * @return array{0: RefundResponse, 1: array} The refund and its eligibility report.
+     *
+     * @throws BkashRefundException with code NOT_ELIGIBLE when the checks fail.
+     */
+    public function refundIfEligible(array $data): array
+    {
+        $paymentId = $data['payment_id'] ?? $data['paymentId'] ?? $data['paymentID'] ?? '';
+        $trxId = $data['trx_id'] ?? $data['trxId'] ?? $data['trxID'] ?? '';
+        $amount = $data['refund_amount'] ?? $data['refundAmount'] ?? $data['amount'] ?? '';
+
+        foreach (['paymentId' => $paymentId, 'trxId' => $trxId, 'amount' => $amount] as $field => $value) {
+            if ($value === '') {
+                throw new BkashRefundException("Refund field [{$field}] is required.", 0, 'VALIDATION', $data);
+            }
+        }
+
+        $payment = PaymentResponse::fromArray(
+            $this->client->post('payment.query', ['paymentId' => $paymentId], BkashRefundException::class)
+        );
+
+        $report = $this->eligibility($payment, $amount, $this->status($paymentId, $trxId));
+
+        if (! $report['eligible']) {
+            throw new BkashRefundException(
+                'Refund not eligible: '.implode(' ', $report['reasons']),
+                0,
+                'NOT_ELIGIBLE',
+                ['paymentId' => $paymentId, 'trxId' => $trxId, 'reasons' => $report['reasons']]
+            );
+        }
+
+        return [$this->refund($data), $report];
+    }
+
+    /**
      * Check a refund against bKash's eligibility rules before sending it:
      * only Completed payments, positive amounts within the refundable
      * limit, at most 10 partial refunds, and within 60 days of execution.

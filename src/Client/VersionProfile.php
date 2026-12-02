@@ -35,4 +35,14 @@ interface VersionProfile
      * version-specific defaults like legacy `mode`, etc.).
      */
     public function prepareRequest(string $logicalEndpoint, array $payload): array;
+
+    /**
+     * Full URL for a logical endpoint key.
+     */
+    public function url(string $logicalEndpoint): string;
+
+    /**
+     * Translate a wire response body back to canonical (v2 style) keys.
+     */
+    public function translateResponse(array $response): array;
 }

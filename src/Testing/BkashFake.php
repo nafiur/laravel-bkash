@@ -96,10 +96,12 @@ class BkashFake extends BkashManager
 
     public function assertNothingSent(): void
     {
+        $sent = array_map(fn (array $call) => $call['endpoint'], $this->calls);
+
         Assert::assertSame(
             [],
-            array_map(fn (array $call) => $call['endpoint'], $this->calls),
-            'Expected no bKash calls, got: '.implode(', ', array_map(fn (array $call) => $call['endpoint'], $this->calls)) ?: 'none'
+            $sent,
+            'Expected no bKash calls, got: '.($sent === [] ? 'none' : implode(', ', $sent))
         );
     }
 

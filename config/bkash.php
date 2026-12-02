@@ -87,6 +87,19 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Request Logging (opt-in)
+    |--------------------------------------------------------------------------
+    | When enabled, every bKash API call is written to the log channel as
+    | a redacted debug line (secrets never appear) with a correlation id
+    | that is also carried by thrown exceptions.
+    */
+    'logging' => [
+        'enabled' => env('BKASH_LOGGING_ENABLED', false),
+        'channel' => env('BKASH_LOGGING_CHANNEL'),
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
     | Payment Links (opt-in)
     |--------------------------------------------------------------------------
     | Signed, expiring "invoice links": Bkash::paymentLink()->create([...])
@@ -113,10 +126,5 @@ return [
 
     'features' => [
         'persist_payments' => env('BKASH_PERSIST_PAYMENTS', false),
-        'log_requests' => env('BKASH_LOG_REQUESTS', false),
-    ],
-
-    'logging' => [
-        'channel' => env('BKASH_LOG_CHANNEL'),
     ],
 ];

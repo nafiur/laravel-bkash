@@ -2,6 +2,7 @@
 
 namespace Nafiur\Bkash\Client;
 
+use Illuminate\Contracts\Cache\LockProvider;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Nafiur\Bkash\Exceptions\BkashAuthException;
@@ -20,21 +21,28 @@ class TokenManager
     public function getToken(): string
     {
         $cacheKey = $this->cacheKey('id_token');
+        $store = Cache::store($this->cacheStore());
 
-        if ($cached = Cache::store($this->cacheStore())->get($cacheKey)) {
+        if ($cached = $store->get($cacheKey)) {
             return $cached;
         }
 
-        $lock = Cache::store($this->cacheStore())->lock($this->cacheKey('lock'), 10);
+        // The underlying store provides locks (the Repository forwards
+        // via __call, which hides the type from static analysis).
+        $lockStore = $store->getStore();
+
+        $lock = $lockStore instanceof LockProvider
+            ? $lockStore->lock($this->cacheKey('lock'), 10)
+            : null;
 
         try {
-            $lock->block(10);
+            $lock?->block(10);
 
-            if ($cached = Cache::store($this->cacheStore())->get($cacheKey)) {
+            if ($cached = $store->get($cacheKey)) {
                 return $cached;
             }
 
-            $refreshToken = Cache::store($this->cacheStore())->get($this->cacheKey('refresh_token'));
+            $refreshToken = $store->get($this->cacheKey('refresh_token'));
             if ($refreshToken) {
                 try {
                     return $this->refresh($refreshToken);
@@ -45,7 +53,7 @@ class TokenManager
 
             return $this->grant();
         } finally {
-            optional($lock)->release();
+            $lock?->release();
         }
     }
 

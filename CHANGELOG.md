@@ -5,6 +5,24 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+
+- **`Bkash::withCredentials()`**: per-tenant runtime credentials with an
+  isolated, namespaced token cache — multi-tenant apps never share tokens
+  between tenants or configured accounts.
+- **Refund approval gate**: `RefundService::refundIfEligible()` checks the
+  live payment + refund history against bKash's rules and throws
+  `NOT_ELIGIBLE` with exact reasons before anything reaches the API — the
+  safe default for staff-facing refund flows.
+- **Redacted request logging**: opt-in (`BKASH_LOGGING_ENABLED`) debug log
+  line per API call with secrets redacted and a correlation id carried into
+  thrown exceptions for support tracing.
+- **PHPStan** (level 5) + `phpstan.neon`; config gained `logging.enabled`
+  / `logging.channel` (replaces the unused `features.log_requests` /
+  `logging.channel` placeholders).
+
 ## [0.2.0] - 2026-12-02
 
 ### Added

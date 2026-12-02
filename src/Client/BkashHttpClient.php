@@ -5,10 +5,17 @@ namespace Nafiur\Bkash\Client;
 use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Str;
 use Nafiur\Bkash\Exceptions\BkashException;
 
 class BkashHttpClient
 {
+    /**
+     * Fields never written to logs, in any casing.
+     */
+    protected const SECRET_FIELDS = ['app_secret', 'password', 'id_token', 'refresh_token'];
+
     public function __construct(
         protected array $config,
         protected TokenManager $tokenManager,
@@ -30,6 +37,7 @@ class BkashHttpClient
         $exceptionClass ??= BkashException::class;
         $url = $this->profile->url($logicalEndpoint);
         $wirePayload = $this->profile->prepareRequest($logicalEndpoint, $payload);
+        $correlationId = (string) Str::uuid();
 
         $response = $this->request()->post($url, $wirePayload);
 
@@ -38,15 +46,18 @@ class BkashHttpClient
             $response = $this->request()->post($url, $wirePayload);
         }
 
+        $this->logRequest($logicalEndpoint, $correlationId, $wirePayload, $response);
+
         $data = $response->json();
         if (! is_array($data)) {
             throw new $exceptionClass('Invalid JSON response from bKash API.', $response->status(), 'INVALID_RESPONSE', [
                 'body' => $response->body(),
+                'correlation_id' => $correlationId,
             ]);
         }
 
         if ($response->failed() || $this->hasError($data)) {
-            $this->throwError($data, $response, $exceptionClass, $logicalEndpoint);
+            $this->throwError($data, $response, $exceptionClass, $logicalEndpoint, $correlationId);
         }
 
         return $this->profile->translateResponse($data);
@@ -77,7 +88,7 @@ class BkashHttpClient
         return isset($data['errorCode']) || isset($data['externalCode']);
     }
 
-    protected function throwError(array $data, Response $response, string $exceptionClass, string $logicalEndpoint): never
+    protected function throwError(array $data, Response $response, string $exceptionClass, string $logicalEndpoint, ?string $correlationId = null): never
     {
         $message = $data['errorMessageEn']
             ?? $data['errorMessage']
@@ -92,8 +103,47 @@ class BkashHttpClient
             is_numeric($code) ? (int) $code : 0,
             is_scalar($code) ? (string) $code : null,
             $data,
-            ['endpoint' => $logicalEndpoint, 'account' => $this->account, 'version' => $this->profile->name()]
+            [
+                'endpoint' => $logicalEndpoint,
+                'account' => $this->account,
+                'version' => $this->profile->name(),
+                'correlation_id' => $correlationId,
+            ]
         );
+    }
+
+    /**
+     * Write a redacted debug log line for every API call when logging is
+     * enabled. Secrets never reach the log; each call carries a
+     * correlation id that also shows up in thrown exceptions.
+     */
+    protected function logRequest(string $logicalEndpoint, string $correlationId, array $payload, Response $response): void
+    {
+        if (! ($this->config['logging']['enabled'] ?? false)) {
+            return;
+        }
+
+        Log::channel($this->config['logging']['channel'] ?? null)->debug('bkash api request', [
+            'endpoint' => $logicalEndpoint,
+            'account' => $this->account,
+            'version' => $this->profile->name(),
+            'correlation_id' => $correlationId,
+            'status' => $response->status(),
+            'payload' => $this->redact($payload),
+        ]);
+    }
+
+    protected function redact(array $payload): array
+    {
+        foreach ($payload as $key => $value) {
+            if (is_array($value)) {
+                $payload[$key] = $this->redact($value);
+            } elseif (in_array(strtolower((string) $key), self::SECRET_FIELDS, true)) {
+                $payload[$key] = '[redacted]';
+            }
+        }
+
+        return $payload;
     }
 
     protected function baseUrl(): string

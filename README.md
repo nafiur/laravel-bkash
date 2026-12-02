@@ -19,6 +19,8 @@ A modern, secure, and developer-friendly Laravel package for **bKash Tokenized C
 * **Optional Persistence** — Publishable migration + model to store payments, with a `bkash:sync-payments` recovery command.
 * **Payment Links** — Signed, expiring invoice URLs with a hosted pay page.
 * **Reconciliation & Admin** — `bkash:reconcile` mismatch report (+CSV export) and an opt-in minimal admin dashboard.
+* **Multi-tenant Ready** — `Bkash::withCredentials()` per-tenant credentials with isolated token caches.
+* **Auditable** — opt-in request logging with secrets redacted and correlation IDs carried into exceptions.
 * **Testing-first** — `Bkash::fake()` runs real services (validation, guards, events) against canned responses.
 * **Typed DTOs & Domain Exceptions** — Clean `PaymentResponse` and `RefundResponse` objects plus granular exceptions (`BkashAuthException`, `BkashPaymentException`, `BkashRefundException`).
 * **Multi-Account & Multi-Tenant Ready** — Switch accounts via `Bkash::account('secondary')` or pass runtime credentials.
@@ -72,6 +74,16 @@ BKASH_CALLBACK_URL=https://your-app.com/bkash/callback
 ```
 
 > **Note:** Set `BKASH_SANDBOX=false` in production.
+
+### Sandbox Test Credentials
+
+Use these bKash sandbox wallet numbers when testing payments and agreements in sandbox mode:
+
+| Field | Value |
+| :--- | :--- |
+| **Testing Numbers** | `01929918378`, `01619777283`, `01619777282`, `01823074817` |
+| **OTP** | `123456` |
+| **PIN** | `12121` |
 
 ---
 
@@ -359,6 +371,45 @@ Check bKash's refund rules locally before sending a request (Completed state, am
 $result = Bkash::refund()->eligibility($payment, 50, $refundStatus);
 // ['eligible' => bool, 'reasons' => string[]]
 ```
+
+For staff-facing refund flows, use the approval gate — it checks the rules against the live APIs and **never sends an ineligible refund to bKash**:
+
+```php
+// Queries the payment + refund history first; throws BkashRefundException
+// (code NOT_ELIGIBLE) with the exact reasons when any rule fails.
+[$refund, $report] = Bkash::refund()->refundIfEligible([
+    'payment_id' => $paymentId, 'trx_id' => $trxId,
+    'refund_amount' => 50, 'sku' => 'SKU-1', 'reason' => 'damaged item',
+]);
+```
+
+---
+
+## Multi-Tenant Credentials
+
+When each tenant has its own bKash merchant account, pass credentials at runtime instead of config. Each credential set gets an isolated token cache, so tenants never share tokens:
+
+```php
+Bkash::withCredentials([
+    'app_key' => $tenant->bkash_app_key,
+    'app_secret' => $tenant->bkash_app_secret,
+    'username' => $tenant->bkash_username,
+    'password' => $tenant->bkash_password,
+])->payment()->create(['amount' => 100, 'invoice' => 'INV-1']);
+```
+
+The original manager is untouched (immutable clones), so the facade stays safe to call from configured accounts elsewhere.
+
+---
+
+## Request Logging (Opt-in)
+
+```env
+BKASH_LOGGING_ENABLED=true
+BKASH_LOGGING_CHANNEL=stack
+```
+
+Every API call is written as a redacted debug line — `app_secret`, `password`, tokens never appear — with a `correlation_id` that is also carried by thrown exceptions (`$e->context()['correlation_id']`), so a support ticket maps straight back to the failing request in your logs.
 
 ---
 

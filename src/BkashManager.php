@@ -19,6 +19,8 @@ class BkashManager
 
     protected ?string $forcedVersion = null;
 
+    protected ?array $runtimeCredentials = null;
+
     public function __construct(protected array $config)
     {
         $this->registry = new VersionRegistry($config);
@@ -30,6 +32,7 @@ class BkashManager
         $clone = clone $this;
         $clone->account = $account;
         $clone->forcedVersion = null;
+        $clone->runtimeCredentials = null;
 
         return $clone;
     }
@@ -41,6 +44,26 @@ class BkashManager
     {
         $clone = clone $this;
         $clone->forcedVersion = $version;
+
+        return $clone;
+    }
+
+    /**
+     * Supply credentials at runtime instead of from config — useful for
+     * multi-tenant apps where each tenant has its own bKash merchant account.
+     *
+     * The token cache is namespaced per credential set, so tenants never
+     * share tokens.
+     *
+     * Bkash::withCredentials([
+     *     'app_key' => ..., 'app_secret' => ...,
+     *     'username' => ..., 'password' => ...,
+     * ])->payment()->create([...]);
+     */
+    public function withCredentials(array $credentials): static
+    {
+        $clone = clone $this;
+        $clone->runtimeCredentials = $credentials;
 
         return $clone;
     }
@@ -80,8 +103,9 @@ class BkashManager
         $accountConfig = $this->config['accounts'][$this->account] ?? [];
 
         $name = $this->forcedVersion
-            ?? $accountConfig['api_version'] ?? null
-            ?? $this->config['api_version'] ?? 'v2';
+            ?? $accountConfig['api_version']
+            ?? $this->config['api_version']
+            ?? 'v2';
 
         $overrides = array_merge(
             (array) ($this->config['endpoint_overrides'] ?? []),
@@ -94,12 +118,40 @@ class BkashManager
     protected function client(): BkashHttpClient
     {
         $profile = $this->profile();
+        $config = $this->config;
+
+        if ($this->runtimeCredentials !== null) {
+            $config = $this->configWithRuntimeCredentials();
+        }
 
         return new BkashHttpClient(
-            $this->config,
-            new TokenManager($this->config, $this->account, $profile),
+            $config,
+            new TokenManager($config, $this->account, $profile),
             $this->account,
             $profile
         );
+    }
+
+    /**
+     * Merge runtime credentials into a private config copy with an
+     * isolated token-cache namespace, so multi-tenant credentials never
+     * share tokens with each other or with configured accounts.
+     */
+    protected function configWithRuntimeCredentials(): array
+    {
+        foreach (['app_key', 'app_secret', 'username', 'password'] as $key) {
+            if (empty($this->runtimeCredentials[$key])) {
+                throw new \InvalidArgumentException("bKash runtime credential [{$key}] is required.");
+            }
+        }
+
+        $config = $this->config;
+        $config['accounts'] = $config['accounts'] ?? [];
+        $config['accounts'][$this->account] = $this->runtimeCredentials;
+        $config['cache'] = $config['cache'] ?? [];
+        $config['cache']['prefix'] = ($config['cache']['prefix'] ?? 'bkash_token_')
+            .hash('sha256', implode('|', array_values($this->runtimeCredentials))).'_';
+
+        return $config;
     }
 }

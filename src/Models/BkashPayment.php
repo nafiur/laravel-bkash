@@ -2,6 +2,7 @@
 
 namespace Nafiur\Bkash\Models;
 
+use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Model;
 use Nafiur\Bkash\DTOs\PaymentResponse;
 
@@ -10,6 +11,16 @@ use Nafiur\Bkash\DTOs\PaymentResponse;
  *
  * Enable via BKASH_PERSIST_PAYMENTS=true and publish the migrations:
  * php artisan vendor:publish --tag=bkash-migrations
+ *
+ * @property string|null $transaction_status
+ * @property string|null $payment_id
+ * @property string|null $trx_id
+ * @property string|null $merchant_invoice_number
+ * @property string|null $amount
+ * @property CarbonInterface|null $updated_at
+ *
+ * @method static \Illuminate\Database\Eloquent\Builder latest()
+ * @method static self updateOrCreate(array $attributes, array $values = [])
  */
 class BkashPayment extends Model
 {
