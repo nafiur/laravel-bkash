@@ -14,6 +14,9 @@ A modern, secure, and developer-friendly Laravel package for **bKash Tokenized C
 * **Smart Token Management** — Automatic `id_token` & `refresh_token` caching with `Cache::lock()` protection and transparent `401` retry.
 * **Complete Payment & Refund Flow** — Create, execute, query, search by `trxId`, issue full/partial refunds, and check refund status.
 * **Agreement Flow (Recurring Payments)** — Create/execute/cancel agreements and charge saved agreements with a single PIN, on both v2 and the legacy shared-endpoint format.
+* **Auth & Capture** — Create payments with `intent: authorization`, then `capture()` or `void()` them.
+* **Verified Webhooks** — SNS-signature-verified webhook receiver with subscription confirmation and replay protection.
+* **Optional Persistence** — Publishable migration + model to store payments, with a `bkash:sync-payments` recovery command.
 * **Typed DTOs & Domain Exceptions** — Clean `PaymentResponse` and `RefundResponse` objects plus granular exceptions (`BkashAuthException`, `BkashPaymentException`, `BkashRefundException`).
 * **Multi-Account & Multi-Tenant Ready** — Switch accounts via `Bkash::account('secondary')` or pass runtime credentials.
 * **Secure by Default** — `executeSafely()` follows official bKash guidance (Query fallback on timeout/already-completed), local duplicate-refund guard (10-minute window), and a token rate-limit guard (max 2 grant calls/hour).
@@ -82,6 +85,11 @@ php artisan bkash:health [--live] [--account=secondary]
 Validates that all credentials are set, and shows the resolved mode (`sandbox`/`production`), API version, and base URL. Exits non-zero when something is missing.
 
 With `--live` it also requests a real token from bKash to verify connectivity end-to-end. Use it sparingly — bKash allows at most **2 grant/refresh calls per hour**, and the package's built-in rate-limit guard enforces this.
+
+```bash
+php artisan bkash:sync-payments [--limit=100] [--account=secondary]
+```
+Re-queries unresolved (`Initiated`/`Authorized`) payments stored by the persistence feature and updates their status. See [Optional Persistence](#optional-persistence).
 
 ---
 
@@ -237,6 +245,94 @@ $payment = Bkash::agreement()->executeChargeSafely($paymentId);
 ```
 
 > **Note:** The built-in `GET /bkash/callback` route finalizes *payments*. Agreement flows (and their callbacks) should be handled in your own controller — set `BKASH_ROUTES_ENABLED=false` or point the agreement `callbackURL` at your own route and call `execute()` / `executeChargeSafely()` there.
+
+---
+
+## Auth & Capture (Reservations)
+
+For booking flows where you authorize funds first and capture later:
+
+```php
+// 1. Authorize: create with the authorization intent, then execute as usual.
+Bkash::payment()->create(['amount' => 500, 'invoice' => 'BOOK-1', 'intent' => 'authorization']);
+// ... redirect to bkashURL, then executeSafely($paymentId) after the callback.
+// The payment is now 'Authorized'.
+
+// 2a. Service delivered? Capture the funds.
+Bkash::payment()->capture($paymentId);
+
+// 2b. Booking cancelled? Release the funds.
+Bkash::payment()->void($paymentId);
+```
+
+If Execute times out, Query the payment: `Authorized` means the flow succeeded (per official guidance) — don't retry create in that case.
+
+---
+
+## Webhooks (IPN)
+
+Receive transaction notifications from bKash (AWS SNS format) with full verification:
+
+```env
+BKASH_WEBHOOKS_ENABLED=true
+```
+
+This registers `POST /bkash/webhook` (outside the `web` middleware group, so no CSRF issues). Every notification is:
+
+- **Signature-verified** against the SNS signing certificate (only trusted `*.amazonaws.com` HTTPS cert URLs) — invalid signatures get `401`
+- **Replay-protected** — each `MessageId` is processed exactly once
+- **Subscription-confirmed** — `SubscriptionConfirmation` messages automatically visit the SNS `SubscribeURL`
+
+Handle notifications via the `WebhookReceived` event:
+
+```php
+use Illuminate\Support\Facades\Event;
+use Nafiur\Bkash\Events\WebhookReceived;
+
+Event::listen(WebhookReceived::class, function (WebhookReceived $event) {
+    $message = $event->message; // decoded transaction payload from bKash
+    // $message['trxId'], $message['transactionStatus'], ...
+});
+```
+
+> **Note:** Webhook notifications are advisory. For money-critical decisions, confirm with `Bkash::payment()->query($paymentId)` — the same principle the callback uses.
+
+---
+
+## Optional Persistence
+
+Store payment states locally (useful for recovery and reconciliation):
+
+```bash
+php artisan vendor:publish --tag=bkash-migrations
+php artisan migrate
+```
+
+Enable recording in `.env`:
+
+```env
+BKASH_PERSIST_PAYMENTS=true
+```
+
+With the feature enabled:
+
+- The built-in callback route upserts each executed payment into `bkash_payments`
+- Your own code can record any response: `Nafiur\Bkash\Models\BkashPayment::record($payment, $account)`
+
+### Recover Unresolved Payments
+
+Payments left in `Initiated`/`Authorized` state (e.g. the user never returned from bKash) can be re-checked against the Query Payment API:
+
+```bash
+php artisan bkash:sync-payments [--limit=100] [--account=default]
+```
+
+Schedule it for reliable recovery:
+
+```php
+// routes/console.php
+Schedule::command('bkash:sync-payments --limit=200')->everyTenMinutes();
+```
 
 ---
 

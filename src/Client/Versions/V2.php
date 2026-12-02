@@ -25,6 +25,8 @@ class V2 extends AbstractVersionProfile
             'payment.execute' => 'payment/execute',
             'payment.query' => 'query/payment',
             'payment.search' => 'general/search-transaction',
+            'payment.capture' => 'payment/capture',
+            'payment.void' => 'payment/void',
             'refund.create' => 'refund/payment/transaction',
             'refund.status' => 'refund/payment/status',
             'agreement.create' => 'agreement/create',

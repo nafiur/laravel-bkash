@@ -6,6 +6,7 @@ use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
 use Nafiur\Bkash\Events\PaymentExecuted;
 use Nafiur\Bkash\Facades\Bkash;
+use Nafiur\Bkash\Models\BkashPayment;
 
 class BkashCallbackController extends Controller
 {
@@ -23,6 +24,11 @@ class BkashCallbackController extends Controller
         }
 
         $payment = Bkash::payment()->executeSafely($paymentId);
+
+        if (config('bkash.features.persist_payments', false)) {
+            BkashPayment::record($payment, (string) config('bkash.default', 'default'));
+        }
+
         event(new PaymentExecuted($payment));
 
         return redirect('/')->with('bkash_payment', $payment->toArray());

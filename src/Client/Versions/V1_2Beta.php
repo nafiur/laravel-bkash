@@ -31,6 +31,10 @@ class V1_2Beta extends AbstractVersionProfile
             'payment.execute' => 'checkout/execute',
             'payment.query' => 'checkout/payment/status',
             'payment.search' => 'checkout/general/searchTransaction',
+            // Legacy capture path is undocumented; void has a distinct
+            // confirm path. Both can be corrected via endpoint_overrides.
+            'payment.capture' => 'checkout/payment/capture',
+            'payment.void' => 'checkout/payment/confirm/capture/void',
             'refund.create' => 'checkout/payment/refund',
             'refund.status' => 'checkout/payment/refund',
             // Legacy has no dedicated agreement create/execute paths:

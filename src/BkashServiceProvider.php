@@ -5,6 +5,7 @@ namespace Nafiur\Bkash;
 use Illuminate\Support\ServiceProvider;
 use Nafiur\Bkash\Console\BkashHealthCommand;
 use Nafiur\Bkash\Console\BkashInstallCommand;
+use Nafiur\Bkash\Console\BkashSyncPaymentsCommand;
 
 class BkashServiceProvider extends ServiceProvider
 {
@@ -25,6 +26,10 @@ class BkashServiceProvider extends ServiceProvider
             __DIR__ . '/../config/bkash.php' => config_path('bkash.php'),
         ], 'bkash-config');
 
+        $this->publishes([
+            __DIR__ . '/../database/migrations' => $this->app->databasePath('migrations'),
+        ], 'bkash-migrations');
+
         if (config('bkash.routes.enabled', true)) {
             $this->loadRoutesFrom(__DIR__ . '/../routes/bkash.php');
         }
@@ -33,6 +38,7 @@ class BkashServiceProvider extends ServiceProvider
             $this->commands([
                 BkashInstallCommand::class,
                 BkashHealthCommand::class,
+                BkashSyncPaymentsCommand::class,
             ]);
         }
     }

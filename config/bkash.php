@@ -72,6 +72,19 @@ return [
         'middleware' => ['web'],
     ],
 
+    /*
+    |--------------------------------------------------------------------------
+    | Webhooks / IPN (opt-in)
+    |--------------------------------------------------------------------------
+    | bKash pushes SNS-formatted transaction notifications to your endpoint.
+    | Enable after registering your webhook URL with bKash. The route is
+    | registered without the `web` middleware group (no CSRF), but every
+    | notification is signature-verified before processing.
+    */
+    'webhooks' => [
+        'enabled' => env('BKASH_WEBHOOKS_ENABLED', false),
+    ],
+
     'features' => [
         'persist_payments' => env('BKASH_PERSIST_PAYMENTS', false),
         'log_requests' => env('BKASH_LOG_REQUESTS', false),

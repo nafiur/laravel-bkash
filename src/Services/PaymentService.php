@@ -102,6 +102,35 @@ class PaymentService
         return PaymentResponse::fromArray($response);
     }
 
+    /**
+     * Capture a previously authorized payment (Auth & Capture flow).
+     * Create with intent 'authorization' and execute first; the payment
+     * must be in 'Authorized' state.
+     */
+    public function capture(string $paymentId, ?string $amount = null): PaymentResponse
+    {
+        $payload = ['paymentId' => $paymentId];
+
+        if ($amount !== null) {
+            $payload['amount'] = $amount;
+        }
+
+        $response = $this->client->post('payment.capture', $payload, BkashPaymentException::class);
+
+        return PaymentResponse::fromArray($response);
+    }
+
+    /**
+     * Void (cancel) an authorized payment, e.g. when the booked
+     * product or service cannot be delivered.
+     */
+    public function void(string $paymentId): PaymentResponse
+    {
+        $response = $this->client->post('payment.void', ['paymentId' => $paymentId], BkashPaymentException::class);
+
+        return PaymentResponse::fromArray($response);
+    }
+
     protected function defaultCallbackUrl(): string
     {
         $account = $this->config['accounts'][$this->account] ?? [];
