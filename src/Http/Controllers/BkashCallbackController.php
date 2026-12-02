@@ -22,7 +22,7 @@ class BkashCallbackController extends Controller
             return redirect('/')->with('bkash_error', 'Payment ' . ($status ?: 'failed') . '.')->with('bkash_payment_id', $paymentId);
         }
 
-        $payment = Bkash::payment()->execute($paymentId);
+        $payment = Bkash::payment()->executeSafely($paymentId);
         event(new PaymentExecuted($payment));
 
         return redirect('/')->with('bkash_payment', $payment->toArray());

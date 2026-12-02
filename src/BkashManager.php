@@ -60,7 +60,7 @@ class BkashManager
 
     public function refund(): RefundService
     {
-        return new RefundService($this->client());
+        return new RefundService($this->client(), $this->config);
     }
 
     protected function profile(): VersionProfile

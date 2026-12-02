@@ -80,9 +80,9 @@ return redirect()->away($payment->bkashUrl());
 
 ### 2. Handle the Callback
 
-The package registers a default `GET /bkash/callback` route (`bkash.callback`) that validates the callback, executes the payment, and dispatches `Nafiur\Bkash\Events\PaymentExecuted`.
+The package registers a default `GET /bkash/callback` route (`bkash.callback`) that validates the callback, safely executes the payment, and dispatches `Nafiur\Bkash\Events\PaymentExecuted`.
 
-To handle it in your own controller instead, set `BKASH_ROUTES_ENABLED=false` in `.env` and call `execute()` manually:
+To handle it in your own controller instead, set `BKASH_ROUTES_ENABLED=false` in `.env` and call `executeSafely()` manually:
 
 ```php
 use Illuminate\Http\Request;
@@ -97,7 +97,7 @@ public function callback(Request $request)
         return redirect()->route('checkout.failed');
     }
 
-    $payment = Bkash::payment()->execute($paymentId);
+    $payment = Bkash::payment()->executeSafely($paymentId);
 
     if ($payment->isCompleted()) {
         $trxId = $payment->trxId();
@@ -109,9 +109,11 @@ public function callback(Request $request)
 }
 ```
 
+> **Why `executeSafely()`?** Per official bKash guidance, if Execute times out or reports "already completed" (e.g. a user refreshed the callback page), you should Query the payment and use its actual state instead of failing. `executeSafely()` does exactly that; any other error is rethrown as `BkashPaymentException`.
+
 ### 3. Listening to Built-in Events
 
-If you use the built-in callback route, listen for `PaymentExecuted` in your `AppServiceProvider`:
+The package dispatches `Nafiur\Bkash\Events\PaymentCreated` (payment session created) and `Nafiur\Bkash\Events\PaymentExecuted` (payment finalized). If you use the built-in callback route, listen for `PaymentExecuted` in your `AppServiceProvider`:
 
 ```php
 use Illuminate\Support\Facades\Event;
@@ -162,6 +164,8 @@ if ($refund->isCompleted()) {
 }
 ```
 
+`sku` and `reason` are required by the bKash v2 contract. Identical refunds are blocked locally for 10 minutes (bKash itself rejects duplicates in that window) — a `BkashRefundException` with error code `DUPLICATE_REFUND` is thrown before the request is sent.
+
 ### Check Refund Status
 
 ```php
@@ -181,7 +185,7 @@ use Nafiur\Bkash\Exceptions\BkashRefundException;
 use Nafiur\Bkash\Facades\Bkash;
 
 try {
-    $payment = Bkash::payment()->execute($paymentId);
+    $payment = Bkash::payment()->executeSafely($paymentId);
 } catch (BkashPaymentException $e) {
     $code = $e->errorCode();
     $message = $e->getMessage();

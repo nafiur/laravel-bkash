@@ -4,17 +4,6 @@ use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
 use Nafiur\Bkash\BkashManager;
 
-function tokenResponse(): array
-{
-    return [
-        'statusCode' => '0000',
-        'statusMessage' => 'Successful',
-        'id_token' => 'test-id-token',
-        'refresh_token' => 'test-refresh-token',
-        'expires_in' => 3600,
-    ];
-}
-
 it('targets v2 endpoints by default', function () {
     Http::fake([
         '*tokenized.sandbox.bka.sh/v2/tokenized-checkout/auth/grant-token' => Http::response(tokenResponse()),

@@ -2,12 +2,26 @@
 
 namespace Nafiur\Bkash\Services;
 
+use Illuminate\Http\Client\ConnectionException;
 use Nafiur\Bkash\Client\BkashHttpClient;
 use Nafiur\Bkash\DTOs\PaymentResponse;
+use Nafiur\Bkash\Events\PaymentCreated;
 use Nafiur\Bkash\Exceptions\BkashPaymentException;
+use Throwable;
 
 class PaymentService
 {
+    /**
+     * bKash error codes indicating the payment was already executed.
+     * On these, the safe path is to Query and return the actual state.
+     *
+     * 2062: The payment has already been completed
+     * 2068: Transaction has already been completed
+     * 2117: The payment execution has already been completed
+     * 2119: The authorized payment has already been processed
+     */
+    public const EXECUTE_ALREADY_COMPLETED = ['2062', '2068', '2117', '2119'];
+
     public function __construct(protected BkashHttpClient $client, protected array $config = [], protected string $account = 'default') {}
 
     public function create(array $data): PaymentResponse
@@ -30,13 +44,50 @@ class PaymentService
 
         $response = $this->client->post('payment.create', $payload, BkashPaymentException::class);
 
-        return PaymentResponse::fromArray($response);
+        $payment = PaymentResponse::fromArray($response);
+        event(new PaymentCreated($payment));
+
+        return $payment;
     }
 
     public function execute(string $paymentId): PaymentResponse
     {
         $response = $this->client->post('payment.execute', ['paymentId' => $paymentId], BkashPaymentException::class);
         return PaymentResponse::fromArray($response);
+    }
+
+    /**
+     * Execute with recovery, following official bKash guidance:
+     * if Execute times out or reports "already completed", Query the
+     * payment and return its actual state. Any other error is rethrown.
+     */
+    public function executeSafely(string $paymentId): PaymentResponse
+    {
+        try {
+            return $this->execute($paymentId);
+        } catch (ConnectionException | BkashPaymentException $e) {
+            return $this->recoverFromExecuteFailure($paymentId, $e);
+        }
+    }
+
+    protected function recoverFromExecuteFailure(string $paymentId, Throwable $e): PaymentResponse
+    {
+        if ($e instanceof BkashPaymentException
+            && ! in_array($e->errorCode(), self::EXECUTE_ALREADY_COMPLETED, true)) {
+            throw $e;
+        }
+
+        try {
+            $payment = $this->query($paymentId);
+
+            if ($payment->isCompleted()) {
+                return $payment;
+            }
+        } catch (Throwable) {
+            // Query failed too; fall through and surface the original error.
+        }
+
+        throw $e;
     }
 
     public function query(string $paymentId): PaymentResponse
