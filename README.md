@@ -15,6 +15,7 @@ A modern, secure, and developer-friendly Laravel package for **bKash Tokenized C
 * **Complete Payment & Refund Flow** — Create, execute, query, search by `trxId`, issue full/partial refunds, and check refund status.
 * **Typed DTOs & Domain Exceptions** — Clean `PaymentResponse` and `RefundResponse` objects plus granular exceptions (`BkashAuthException`, `BkashPaymentException`, `BkashRefundException`).
 * **Multi-Account & Multi-Tenant Ready** — Switch accounts via `Bkash::account('secondary')` or pass runtime credentials.
+* **Secure by Default** — `executeSafely()` follows official bKash guidance (Query fallback on timeout/already-completed), local duplicate-refund guard (10-minute window), and a token rate-limit guard (max 2 grant calls/hour).
 * **Laravel Auto-Discovery** — Built on Laravel's `Http` client for seamless `Http::fake()` testing, config publishing, and built-in callback routing + events.
 
 ---
@@ -40,6 +41,12 @@ Publish the configuration file (`config/bkash.php`):
 php artisan vendor:publish --tag=bkash-config
 ```
 
+Or run the interactive installer, which publishes the config and prints a setup checklist:
+
+```bash
+php artisan bkash:install
+```
+
 ---
 
 ## Configuration
@@ -58,6 +65,22 @@ BKASH_CALLBACK_URL=https://your-app.com/bkash/callback
 ```
 
 > **Note:** Set `BKASH_SANDBOX=false` in production.
+
+---
+
+## Console Commands
+
+```bash
+php artisan bkash:install
+```
+Publishes `config/bkash.php` (use `--force` to overwrite) and prints the `.env` checklist and next steps.
+
+```bash
+php artisan bkash:health [--live] [--account=secondary]
+```
+Validates that all credentials are set, and shows the resolved mode (`sandbox`/`production`), API version, and base URL. Exits non-zero when something is missing.
+
+With `--live` it also requests a real token from bKash to verify connectivity end-to-end. Use it sparingly — bKash allows at most **2 grant/refresh calls per hour**, and the package's built-in rate-limit guard enforces this.
 
 ---
 

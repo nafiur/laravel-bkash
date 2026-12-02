@@ -21,6 +21,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   bKash error code, message, raw response, and context.
 - Events: `PaymentCreated`, `PaymentExecuted`.
 - Callback route + controller using safe execution.
+- Console commands: `bkash:install` (publish config + setup checklist) and
+  `bkash:health` (credential validation, optional live token check with `--live`).
 - Pest test suite (unit + feature with `Http::fake()`).
 - `.gitattributes` for consistent line endings and clean dist exports.
 

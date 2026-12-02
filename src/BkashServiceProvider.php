@@ -3,6 +3,8 @@
 namespace Nafiur\Bkash;
 
 use Illuminate\Support\ServiceProvider;
+use Nafiur\Bkash\Console\BkashHealthCommand;
+use Nafiur\Bkash\Console\BkashInstallCommand;
 
 class BkashServiceProvider extends ServiceProvider
 {
@@ -25,6 +27,13 @@ class BkashServiceProvider extends ServiceProvider
 
         if (config('bkash.routes.enabled', true)) {
             $this->loadRoutesFrom(__DIR__ . '/../routes/bkash.php');
+        }
+
+        if ($this->app->runningInConsole()) {
+            $this->commands([
+                BkashInstallCommand::class,
+                BkashHealthCommand::class,
+            ]);
         }
     }
 }
