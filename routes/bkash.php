@@ -25,6 +25,10 @@ Route::group([
 ], function () {
     Route::get('/', [BkashAdminController::class, 'index'])->name('bkash.admin.dashboard');
     Route::get('/payments', [BkashAdminController::class, 'payments'])->name('bkash.admin.payments');
+    Route::get('/refunds', [BkashAdminController::class, 'refunds'])->name('bkash.admin.refunds');
+    Route::post('/refunds', [BkashAdminController::class, 'storeRefund'])->name('bkash.admin.refunds.store');
+    Route::get('/health', [BkashAdminController::class, 'health'])->name('bkash.admin.health');
+    Route::post('/health/token', [BkashAdminController::class, 'testToken'])->name('bkash.admin.health.token');
 });
 
 // Webhook notifications come from bKash's SNS topic, not from a browser
