@@ -16,11 +16,11 @@ class BkashCallbackController extends Controller
         $status = strtolower((string) $request->query('status', ''));
 
         if (! $paymentId) {
-            return redirect('/')->with('bkash_error', 'Missing payment ID.');
+            return redirect($this->failedTarget())->with('bkash_error', 'Missing payment ID.');
         }
 
         if ($status !== 'success') {
-            return redirect('/')->with('bkash_error', 'Payment '.($status ?: 'failed').'.')->with('bkash_payment_id', $paymentId);
+            return redirect($this->failedTarget())->with('bkash_error', 'Payment '.($status ?: 'failed').'.')->with('bkash_payment_id', $paymentId);
         }
 
         $payment = Bkash::payment()->executeSafely($paymentId);
@@ -31,6 +31,18 @@ class BkashCallbackController extends Controller
 
         event(new PaymentExecuted($payment));
 
-        return redirect('/')->with('bkash_payment', $payment->toArray());
+        return redirect($this->successTarget())->with('bkash_payment', $payment->toArray());
+    }
+
+    protected function successTarget(): string
+    {
+        return (string) (config('bkash.routes.callback_redirect') ?? '/');
+    }
+
+    protected function failedTarget(): string
+    {
+        return (string) (config('bkash.routes.callback_redirect_failed')
+            ?? config('bkash.routes.callback_redirect')
+            ?? '/');
     }
 }

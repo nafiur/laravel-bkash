@@ -71,6 +71,14 @@ return [
         'enabled' => env('BKASH_ROUTES_ENABLED', true),
         'prefix' => env('BKASH_ROUTE_PREFIX', 'bkash'),
         'middleware' => ['web'],
+
+        // Where the built-in callback sends users after a payment.
+        // Any Laravel redirect target: '/thanks', route('name'), full URL.
+        'callback_redirect' => env('BKASH_CALLBACK_REDIRECT', '/'),
+
+        // Optional separate target when payment is not successful /
+        // cannot be verified. Defaults to callback_redirect.
+        'callback_redirect_failed' => env('BKASH_CALLBACK_REDIRECT_FAILED'),
     ],
 
     /*

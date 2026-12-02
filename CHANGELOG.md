@@ -9,6 +9,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Configurable callback redirect**: `bkash.routes.callback_redirect`
+  (`BKASH_CALLBACK_REDIRECT`, default `/`) and `callback_redirect_failed`
+  (`BKASH_CALLBACK_REDIRECT_FAILED`, falls back to `callback_redirect`)
+  for post-payment landing; flash data (`bkash_payment` / `bkash_error`)
+  is still carried to the target.
+
 - **Laravel 13 support**: `illuminate/*` constraints accept `^13.0`; dev
   toolchain widened (testbench `^11`, Pest `^4`/`^5`, pest-plugin-laravel
   `^4`/`^5`); PHPStan upgraded to `^2.2`. Suite green on Laravel 13 +
