@@ -1,45 +1,69 @@
-![laravel-bkash banner](./art/banner.png)
+<p align="center">
+  <img src="./art/banner.png" alt="laravel-bkash banner" width="100%">
+</p>
 
 # Laravel bKash
 
-Secure, user-friendly Laravel package for **bKash Tokenized Checkout v2**.
+A modern, secure, and developer-friendly Laravel package for **bKash Tokenized Checkout (v2 & legacy v1.2.0-beta)**.
 
-> Status: Phase 1 MVP scaffold in progress.
+---
 
-## Features (MVP)
+## Features
 
-- Token grant/refresh with cache lock
-- Payment create/execute/query/search
-- Refund/refund status (`sku`, `reason` required)
-- Typed DTOs and domain exceptions
-- Laravel auto-discovery, config publishing, callback route
+* **Tokenized Checkout v2 First** — Built for the latest official bKash v2 API with optional `v1.2.0-beta` (`v1`) compatibility and dynamic endpoint overrides.
+* **Smart Token Management** — Automatic `id_token` & `refresh_token` caching with `Cache::lock()` protection and transparent `401` retry.
+* **Complete Payment & Refund Flow** — Create, execute, query, search by `trxId`, issue full/partial refunds, and check refund status.
+* **Typed DTOs & Domain Exceptions** — Clean `PaymentResponse` and `RefundResponse` objects plus granular exceptions (`BkashAuthException`, `BkashPaymentException`, `BkashRefundException`).
+* **Multi-Account & Multi-Tenant Ready** — Switch accounts via `Bkash::account('secondary')` or pass runtime credentials.
+* **Laravel Auto-Discovery** — Built on Laravel's `Http` client for seamless `Http::fake()` testing, config publishing, and built-in callback routing + events.
+
+---
+
+## Requirements
+
+* **PHP:** `^8.2`
+* **Laravel:** `^10.0` | `^11.0` | `^12.0`
+
+---
 
 ## Installation
+
+Install the package via Composer:
 
 ```bash
 composer require nafiur/laravel-bkash
 ```
 
-Publish config:
+Publish the configuration file (`config/bkash.php`):
 
 ```bash
 php artisan vendor:publish --tag=bkash-config
 ```
 
+---
+
 ## Configuration
 
-Set `.env` values:
+Add your bKash merchant credentials to your `.env` file:
 
 ```env
 BKASH_SANDBOX=true
-BKASH_APP_KEY=
-BKASH_APP_SECRET=
-BKASH_USERNAME=
-BKASH_PASSWORD=
+BKASH_API_VERSION=v2
+
+BKASH_APP_KEY=your_app_key
+BKASH_APP_SECRET=your_app_secret
+BKASH_USERNAME=your_username
+BKASH_PASSWORD=your_password
 BKASH_CALLBACK_URL=https://your-app.com/bkash/callback
 ```
 
-## Usage
+> **Note:** Set `BKASH_SANDBOX=false` in production.
+
+---
+
+## Quick Start
+
+### 1. Create a Payment
 
 ```php
 use Nafiur\Bkash\Facades\Bkash;
@@ -48,62 +72,177 @@ $payment = Bkash::payment()->create([
     'amount' => 100,
     'invoice' => 'INV-1001',
     'payer_reference' => '017XXXXXXXX',
-    'callback_url' => route('bkash.callback'),
+    'callback_url' => route('bkash.callback'), // optional if BKASH_CALLBACK_URL is set
 ]);
 
 return redirect()->away($payment->bkashUrl());
 ```
 
-Execute after callback:
+### 2. Handle the Callback
+
+The package registers a default `GET /bkash/callback` route (`bkash.callback`) that validates the callback, executes the payment, and dispatches `Nafiur\Bkash\Events\PaymentExecuted`.
+
+To handle it in your own controller instead, set `BKASH_ROUTES_ENABLED=false` in `.env` and call `execute()` manually:
 
 ```php
-$payment = Bkash::payment()->execute($paymentId);
+use Illuminate\Http\Request;
+use Nafiur\Bkash\Facades\Bkash;
+
+public function callback(Request $request)
+{
+    $paymentId = $request->query('paymentID') ?? $request->query('paymentId');
+    $status = strtolower((string) $request->query('status'));
+
+    if ($status !== 'success' || ! $paymentId) {
+        return redirect()->route('checkout.failed');
+    }
+
+    $payment = Bkash::payment()->execute($paymentId);
+
+    if ($payment->isCompleted()) {
+        $trxId = $payment->trxId();
+        $amount = $payment->amount();
+        // Fulfill order...
+    }
+
+    return redirect()->route('checkout.success');
+}
 ```
 
-Refund:
+### 3. Listening to Built-in Events
+
+If you use the built-in callback route, listen for `PaymentExecuted` in your `AppServiceProvider`:
+
+```php
+use Illuminate\Support\Facades\Event;
+use Nafiur\Bkash\Events\PaymentExecuted;
+
+Event::listen(PaymentExecuted::class, function (PaymentExecuted $event) {
+    $payment = $event->payment;
+
+    if ($payment->isCompleted()) {
+        // $payment->paymentId(), $payment->trxId(), $payment->merchantInvoiceNumber()
+    }
+});
+```
+
+---
+
+## Query, Search & Refunds
+
+### Query Payment Status
+
+```php
+$payment = Bkash::payment()->query($paymentId);
+
+if ($payment->isCompleted()) {
+    // Verified
+}
+```
+
+### Search Transaction by `trxId`
+
+```php
+$transaction = Bkash::payment()->search($trxId);
+```
+
+### Refund a Transaction
 
 ```php
 $refund = Bkash::refund()->refund([
     'payment_id' => $paymentId,
     'trx_id' => $trxId,
-    'refund_amount' => 10,
+    'refund_amount' => 50,
     'sku' => 'SKU-123',
-    'reason' => 'Customer request',
+    'reason' => 'Customer requested partial refund',
+]);
+
+if ($refund->isCompleted()) {
+    $refundTrxId = $refund->refundTrxId();
+}
+```
+
+### Check Refund Status
+
+```php
+$status = Bkash::refund()->status($paymentId, $trxId);
+```
+
+---
+
+## Error Handling
+
+All API and validation failures throw a domain exception extending `Nafiur\Bkash\Exceptions\BkashException`:
+
+```php
+use Nafiur\Bkash\Exceptions\BkashAuthException;
+use Nafiur\Bkash\Exceptions\BkashPaymentException;
+use Nafiur\Bkash\Exceptions\BkashRefundException;
+use Nafiur\Bkash\Facades\Bkash;
+
+try {
+    $payment = Bkash::payment()->execute($paymentId);
+} catch (BkashPaymentException $e) {
+    $code = $e->errorCode();
+    $message = $e->getMessage();
+    $raw = $e->rawResponse();
+} catch (BkashAuthException $e) {
+    // Handle credential/token errors
+}
+```
+
+---
+
+## Multi-Account & Dynamic API Versions
+
+### Multiple Accounts
+
+Define additional accounts in `config/bkash.php` and switch at runtime:
+
+```php
+$payment = Bkash::account('secondary')->payment()->create([
+    'amount' => 250,
+    'invoice' => 'INV-2001',
 ]);
 ```
 
-## API Version Flexibility
+### API Version & Endpoint Overrides
 
-Version, endpoint paths à¦à¦¬à¦‚ field-alias à¦¤à¦¿à¦¨à¦Ÿà¦¾à¦‡ dynamic:
-
-- **Default:** `v2` (`config('bkash.api_version')`)
-- **Per-account override:** account-à¦ `api_version` à¦¦à¦¿à¦²à§‡ à¦¸à§‡à¦Ÿà¦¾à¦‡ à¦¬à§à¦¯à¦¬à¦¹à¦¾à¦° à¦¹à¦¬à§‡
-- **Runtime override:** `Bkash::version('v3')->payment()->create([...])`
-- **Custom profile:** `VersionProfile` implement à¦•à¦°à§‡ config à¦¬à¦¾ `Bkash::extend()` à¦¦à¦¿à§Ÿà§‡ register
-- **Endpoint override:** à¦•à§‹à¦¨à§‹ à¦à¦•à¦Ÿà¦¾ path à¦¬à¦¦à¦²à¦¾à¦²à§‡ à¦¨à¦¤à§à¦¨ profile à¦²à¦¾à¦—à¦¬à§‡ à¦¨à¦¾:
+Switch between `v2` (default) and `v1.2.0-beta` (`v1`) globally, per account, or at runtime:
 
 ```php
-// config/bkash.php
-'endpoint_overrides' => ['payment.create' => 'payment/create2'],
+// Runtime override
+$payment = Bkash::version('v1')->payment()->create([...]);
 
-// à¦…à¦¥à¦¬à¦¾ account-specific
+// Or configure per account in config/bkash.php
 'accounts' => [
-    'default' => [
-        // ...
-        'api_version' => 'v1.2.0-beta', // legacy support
-        'endpoint_overrides' => ['payment.query' => 'query/payment2'],
+    'legacy_store' => [
+        'app_key' => env('LEGACY_BKASH_APP_KEY'),
+        'app_secret' => env('LEGACY_BKASH_APP_SECRET'),
+        'username' => env('LEGACY_BKASH_USERNAME'),
+        'password' => env('LEGACY_BKASH_PASSWORD'),
+        'api_version' => 'v1.2.0-beta',
+        'endpoint_overrides' => [
+            'payment.query' => 'query/payment2',
+        ],
     ],
 ],
 ```
 
-Built-in versions: `v2`, `v1.2.0-beta` (alias `v1`)à¥¤ Legacy profile-à¦Ÿà¦¿ request/response key-à¦“ translate à¦•à¦°à§‡ (`paymentID` â†” `paymentId`, `trxID` â†” `trxId`), à¦¤à¦¾à¦‡ DTO à¦¸à¦¬ version-à¦ à¦à¦•à¦‡à¦­à¦¾à¦¬à§‡ à¦•à¦¾à¦œ à¦•à¦°à§‡à¥¤
+You can also register custom version profiles via `Bkash::extend('v3', MyCustomProfile::class)`.
 
-## Testing
+---
+
+## Testing & Code Quality
 
 ```bash
-composer test
+composer test     # Run Pest test suite
+composer format   # Format code with Laravel Pint
+composer analyse  # Run PHPStan static analysis
 ```
 
-## Docs
+---
 
-Planning docs are in `J:\laragon\www\package\laravel-bkash-docs`.
+## License
+
+The MIT License (MIT). Please see [LICENSE](LICENSE) for more information.
