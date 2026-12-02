@@ -50,8 +50,9 @@ return [
     ],
 
     'urls' => [
-        'sandbox' => env('BKASH_SANDBOX_URL', 'https://tokenized.sandbox.bka.sh'),
-        'production' => env('BKASH_PRODUCTION_URL', 'https://tokenized.pay.bka.sh'),
+        // Primary key, with an alias for readability.
+        'sandbox' => env('BKASH_SANDBOX_URL', env('SANDBOX_BASE_URL', 'https://tokenized.sandbox.bka.sh')),
+        'production' => env('BKASH_PRODUCTION_URL', env('LIVE_BASE_URL', 'https://tokenized.pay.bka.sh')),
     ],
 
     'cache' => [
