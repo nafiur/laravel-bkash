@@ -8,6 +8,7 @@ use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 use Nafiur\Bkash\Exceptions\BkashException;
+use Nafiur\Bkash\Models\BkashRequestLog;
 
 class BkashHttpClient
 {
@@ -38,6 +39,7 @@ class BkashHttpClient
         $url = $this->profile->url($logicalEndpoint);
         $wirePayload = $this->profile->prepareRequest($logicalEndpoint, $payload);
         $correlationId = (string) Str::uuid();
+        $startedAt = microtime(true);
 
         $response = $this->request()->post($url, $wirePayload);
 
@@ -46,21 +48,31 @@ class BkashHttpClient
             $response = $this->request()->post($url, $wirePayload);
         }
 
-        $this->logRequest($logicalEndpoint, $correlationId, $wirePayload, $response);
+        $durationMs = (int) round((microtime(true) - $startedAt) * 1000);
+        $data = null;
 
-        $data = $response->json();
-        if (! is_array($data)) {
-            throw new $exceptionClass('Invalid JSON response from bKash API.', $response->status(), 'INVALID_RESPONSE', [
-                'body' => $response->body(),
-                'correlation_id' => $correlationId,
-            ]);
+        try {
+            $data = $response->json();
+            if (! is_array($data)) {
+                throw new $exceptionClass('Invalid JSON response from bKash API.', $response->status(), 'INVALID_RESPONSE', [
+                    'body' => $response->body(),
+                    'correlation_id' => $correlationId,
+                ]);
+            }
+
+            if ($response->failed() || $this->hasError($data)) {
+                $this->throwError($data, $response, $exceptionClass, $logicalEndpoint, $correlationId);
+            }
+
+            $result = $this->profile->translateResponse($data);
+            $this->recordCall($logicalEndpoint, $correlationId, $wirePayload, $response, $durationMs, false, $data, null);
+
+            return $result;
+        } catch (\Throwable $e) {
+            $this->recordCall($logicalEndpoint, $correlationId, $wirePayload, $response, $durationMs, true, is_array($data) ? $data : null, $e->getMessage());
+
+            throw $e;
         }
-
-        if ($response->failed() || $this->hasError($data)) {
-            $this->throwError($data, $response, $exceptionClass, $logicalEndpoint, $correlationId);
-        }
-
-        return $this->profile->translateResponse($data);
     }
 
     protected function request(): PendingRequest
@@ -113,24 +125,46 @@ class BkashHttpClient
     }
 
     /**
-     * Write a redacted debug log line for every API call when logging is
-     * enabled. Secrets never reach the log; each call carries a
-     * correlation id that also shows up in thrown exceptions.
+     * Record one API call: a redacted debug line on the log channel
+     * (when logging.enabled) plus an optional `bkash_logs` table row
+     * (when logging.database). Secrets never reach either sink, each
+     * call carries a correlation id that also shows up in thrown
+     * exceptions, and logging can never break payment handling.
      */
-    protected function logRequest(string $logicalEndpoint, string $correlationId, array $payload, Response $response): void
+    protected function recordCall(string $logicalEndpoint, string $correlationId, array $payload, Response $response, int $durationMs, bool $failed, ?array $responseData, ?string $error): void
     {
-        if (! ($this->config['logging']['enabled'] ?? false)) {
-            return;
+        $safeRequest = $this->redact($payload);
+        $safeResponse = $responseData === null ? null : $this->redact($responseData);
+
+        if ($this->config['logging']['enabled'] ?? false) {
+            Log::channel($this->config['logging']['channel'] ?? null)->debug('bkash api request', [
+                'endpoint' => $logicalEndpoint,
+                'account' => $this->account,
+                'version' => $this->profile->name(),
+                'correlation_id' => $correlationId,
+                'status' => $response->status(),
+                'payload' => $safeRequest,
+            ]);
         }
 
-        Log::channel($this->config['logging']['channel'] ?? null)->debug('bkash api request', [
-            'endpoint' => $logicalEndpoint,
-            'account' => $this->account,
-            'version' => $this->profile->name(),
-            'correlation_id' => $correlationId,
-            'status' => $response->status(),
-            'payload' => $this->redact($payload),
-        ]);
+        if ($this->config['logging']['database'] ?? false) {
+            try {
+                BkashRequestLog::create([
+                    'endpoint' => $logicalEndpoint,
+                    'account' => $this->account,
+                    'version' => $this->profile->name(),
+                    'correlation_id' => $correlationId,
+                    'http_status' => $response->status(),
+                    'duration_ms' => $durationMs,
+                    'request' => $safeRequest,
+                    'response' => $safeResponse,
+                    'error' => $error === null ? null : mb_substr($error, 0, 500),
+                    'failed' => $failed,
+                ]);
+            } catch (\Throwable) {
+                // Logging to the database must never break payments.
+            }
+        }
     }
 
     protected function redact(array $payload): array

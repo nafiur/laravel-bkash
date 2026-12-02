@@ -426,6 +426,33 @@ BKASH_LOGGING_CHANNEL=stack
 
 Every API call is written as a redacted debug line — `app_secret`, `password`, tokens never appear — with a `correlation_id` that is also carried by thrown exceptions (`$e->context()['correlation_id']`), so a support ticket maps straight back to the failing request in your logs.
 
+**This writes to a log file, not a table.**
+
+### Database audit table (opt-in, `BKASH_LOG_DATABASE`)
+
+For a **queryable audit trail**, also enable table logging. It works independently of `BKASH_LOGGING_ENABLED`; publish + migrate, and every API call is persisted with secrets redacted to **`bkash_logs`**:
+
+```env
+BKASH_LOG_DATABASE=true
+```
+
+```bash
+php artisan vendor:publish --tag=bkash-migrations
+php artisan migrate
+```
+
+```php
+use Nafiur\Bkash\Models\BkashRequestLog;
+
+BkashRequestLog::where('failed', true)->latest()->take(50)->get();
+BkashRequestLog::where('endpoint', 'payment.create')->where('account', 'default')->get();
+// ->endpoint, ->correlation_id, ->http_status, ->duration_ms,
+// ->request (redacted), ->response (redacted), ->error, ->failed
+```
+
+- `app_secret`, `password`, tokens are **never** stored
+- a logging failure (e.g. missing table) **never breaks payment handling**
+
 ---
 
 ## Payment Links

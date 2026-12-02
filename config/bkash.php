@@ -105,6 +105,11 @@ return [
     'logging' => [
         'enabled' => env('BKASH_LOGGING_ENABLED', false),
         'channel' => env('BKASH_LOGGING_CHANNEL'),
+
+        // Also persist every call (redacted) to the bkash_logs table.
+        // Requires the bkash-migrations publish + migrate. A logging
+        // failure never affects payment handling.
+        'database' => env('BKASH_LOG_DATABASE', false),
     ],
 
     /*
