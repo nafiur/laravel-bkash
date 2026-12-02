@@ -9,9 +9,8 @@
 
 @push('styles')
 <style>
-    .kpi-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; margin-bottom: 20px; }
-    .kpi-card { margin-bottom: 0; transition: transform .15s, box-shadow .15s; }
-    .kpi-card:hover { transform: translateY(-2px); box-shadow: var(--shadow-md); }
+    .kpi-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; margin-bottom: 18px; }
+    .kpi-card { margin-bottom: 0; }
     .kpi-label { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--muted); font-weight: 500; }
     .dot { width: 7px; height: 7px; border-radius: 999px; display: inline-block; }
     .dot.amber { background: var(--amber); }
