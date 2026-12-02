@@ -11,16 +11,16 @@
     ],
     "require": {
         "php": "^8.2",
-        "illuminate/contracts": "^10.0|^11.0|^12.0",
-        "illuminate/http": "^10.0|^11.0|^12.0",
-        "illuminate/support": "^10.0|^11.0|^12.0"
+        "illuminate/contracts": "^10.0|^11.0|^12.0|^13.0",
+        "illuminate/http": "^10.0|^11.0|^12.0|^13.0",
+        "illuminate/support": "^10.0|^11.0|^12.0|^13.0"
     },
     "require-dev": {
-        "orchestra/testbench": "^8.0|^9.0|^10.0",
-        "pestphp/pest": "^2.0|^3.0",
-        "pestphp/pest-plugin-laravel": "^2.0|^3.0",
         "laravel/pint": "^1.0",
-        "phpstan/phpstan": "^1.10"
+        "orchestra/testbench": "^8.23|^9.0|^10.0|^11.0",
+        "pestphp/pest": "^2.0|^3.0|^4.0|^5.0",
+        "pestphp/pest-plugin-laravel": "^2.0|^3.0|^4.0|^5.0",
+        "phpstan/phpstan": "2.2"
     },
     "autoload": {
         "psr-4": {
