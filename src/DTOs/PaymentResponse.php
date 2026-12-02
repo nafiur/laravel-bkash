@@ -26,6 +26,14 @@ class PaymentResponse
         return $this->raw['transactionStatus'] ?? null;
     }
 
+    /**
+     * Alias for transactionStatus().
+     */
+    public function status(): ?string
+    {
+        return $this->transactionStatus();
+    }
+
     public function bkashUrl(): ?string
     {
         return $this->raw['bkashURL'] ?? null;

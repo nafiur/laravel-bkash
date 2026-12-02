@@ -77,6 +77,18 @@ BKASH_CALLBACK_URL=https://your-app.com/bkash/callback
 
 ### Sandbox Test Credentials
 
+For quick sandbox testing, you can use bKash's public demo merchant credentials in your `.env`:
+
+```env
+BKASH_SANDBOX=true
+BKASH_APP_KEY='0vWQuCRGiUX7EPVjQDr0EUAYtc'
+BKASH_APP_SECRET='jcUNPBgbcqEDedNKdvE4G1cAK7D3hCjmJccNPZZBq96QIxxwAMEx'
+BKASH_USERNAME='01770618567'
+BKASH_PASSWORD='D7DaC<*E*eG'
+BKASH_SANDBOX_URL=https://tokenized.sandbox.bka.sh
+BKASH_PRODUCTION_URL=https://tokenized.pay.bka.sh
+```
+
 Use these bKash sandbox wallet numbers when testing payments and agreements in sandbox mode:
 
 | Field | Value |
