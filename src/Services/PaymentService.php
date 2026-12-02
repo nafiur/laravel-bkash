@@ -26,13 +26,22 @@ class PaymentService
 
     public function create(array $data): PaymentResponse
     {
+        $merchantInvoiceNumber = (string) ($data['merchant_invoice_number'] ?? $data['merchantInvoiceNumber'] ?? $data['invoice'] ?? '');
+
+        // bKash rejects an empty/space payerReference; fall back to the
+        // invoice number so checkout always sends a usable reference.
+        $payerReference = trim((string) ($data['payer_reference'] ?? $data['payerReference'] ?? ''));
+        if ($payerReference === '') {
+            $payerReference = $merchantInvoiceNumber !== '' ? $merchantInvoiceNumber : ' ';
+        }
+
         $payload = [
-            'payerReference' => $data['payer_reference'] ?? $data['payerReference'] ?? ' ',
+            'payerReference' => $payerReference,
             'callbackURL' => $data['callback_url'] ?? $data['callbackURL'] ?? $this->defaultCallbackUrl(),
             'amount' => (string) ($data['amount'] ?? ''),
             'currency' => $data['currency'] ?? 'BDT',
             'intent' => $data['intent'] ?? 'sale',
-            'merchantInvoiceNumber' => $data['merchant_invoice_number'] ?? $data['merchantInvoiceNumber'] ?? $data['invoice'] ?? '',
+            'merchantInvoiceNumber' => $merchantInvoiceNumber,
         ];
 
         foreach (['subMerchantName' => 'sub_merchant_name', 'merchantAssociationInfo' => 'merchant_association_info'] as $apiKey => $snake) {

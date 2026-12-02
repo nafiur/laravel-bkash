@@ -60,6 +60,7 @@ class PaymentLinkController extends Controller
         $payment = Bkash::payment()->create([
             'amount' => $data['amount'],
             'invoice' => $data['invoice'],
+            'payer_reference' => $data['invoice'],
         ]);
 
         return redirect()->away($payment->bkashUrl() ?? '/');
