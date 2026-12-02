@@ -99,6 +99,7 @@ class BkashHttpClient
     protected function baseUrl(): string
     {
         $sandbox = (bool) ($this->config['sandbox'] ?? true);
+
         return $sandbox
             ? rtrim((string) $this->config['urls']['sandbox'], '/')
             : rtrim((string) $this->config['urls']['production'], '/');

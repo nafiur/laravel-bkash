@@ -43,7 +43,7 @@ class BkashInstallCommand extends Command
         ];
 
         foreach ($envStub as $line) {
-            $this->line('  ' . $line);
+            $this->line('  '.$line);
         }
 
         $this->newLine();
@@ -54,7 +54,7 @@ class BkashInstallCommand extends Command
             'Run `php artisan bkash:health` to verify your configuration.',
             'Create your first payment: Bkash::payment()->create([...]).',
         ] as $step) {
-            $this->line('  - ' . $step);
+            $this->line('  - '.$step);
         }
 
         return self::SUCCESS;

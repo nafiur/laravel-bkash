@@ -93,6 +93,6 @@ it('syncs unresolved payments via bkash:sync-payments', function () {
     expect(BkashPayment::where('payment_id', 'TR001')->first()->isCompleted())->toBeTrue()
         ->and(BkashPayment::where('payment_id', 'TR002')->first()->transaction_status)->toBe('Completed');
 
-    Http::assertSent(fn ($request) => Str_contains($request->url(), '/query/payment')
+    Http::assertSent(fn ($request) => str_contains($request->url(), '/query/payment')
         && ($request->data()['paymentId'] ?? null) === 'TR001');
 });

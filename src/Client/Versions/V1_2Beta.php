@@ -22,33 +22,6 @@ class V1_2Beta extends AbstractVersionProfile
         return '/v1.2.0-beta/tokenized';
     }
 
-    protected function defaultEndpoints(): array
-    {
-        return [
-            'token.grant' => 'checkout/token/grant',
-            'token.refresh' => 'checkout/token/refresh',
-            'payment.create' => 'checkout/create',
-            'payment.execute' => 'checkout/execute',
-            'payment.query' => 'checkout/payment/status',
-            'payment.search' => 'checkout/general/searchTransaction',
-            // Legacy capture path is undocumented; void has a distinct
-            // confirm path. Both can be corrected via endpoint_overrides.
-            'payment.capture' => 'checkout/payment/capture',
-            'payment.void' => 'checkout/payment/confirm/capture/void',
-            'refund.create' => 'checkout/payment/refund',
-            'refund.status' => 'checkout/payment/refund',
-            // Legacy has no dedicated agreement create/execute paths:
-            // `create` + `mode=0000` creates an agreement, and `execute`
-            // finalizes it (same endpoints as payments, per official docs).
-            'agreement.create' => 'checkout/create',
-            'agreement.execute' => 'checkout/execute',
-            'agreement.query' => 'checkout/agreement/status',
-            'agreement.cancel' => 'checkout/agreement/cancel',
-            'agreementPayment.create' => 'checkout/create',
-            'agreementPayment.execute' => 'checkout/execute',
-        ];
-    }
-
     public function requestKeyMap(): array
     {
         return [
@@ -92,5 +65,32 @@ class V1_2Beta extends AbstractVersionProfile
         }
 
         return $payload;
+    }
+
+    protected function defaultEndpoints(): array
+    {
+        return [
+            'token.grant' => 'checkout/token/grant',
+            'token.refresh' => 'checkout/token/refresh',
+            'payment.create' => 'checkout/create',
+            'payment.execute' => 'checkout/execute',
+            'payment.query' => 'checkout/payment/status',
+            'payment.search' => 'checkout/general/searchTransaction',
+            // Legacy capture path is undocumented; void has a distinct
+            // confirm path. Both can be corrected via endpoint_overrides.
+            'payment.capture' => 'checkout/payment/capture',
+            'payment.void' => 'checkout/payment/confirm/capture/void',
+            'refund.create' => 'checkout/payment/refund',
+            'refund.status' => 'checkout/payment/refund',
+            // Legacy has no dedicated agreement create/execute paths:
+            // `create` + `mode=0000` creates an agreement, and `execute`
+            // finalizes it (same endpoints as payments, per official docs).
+            'agreement.create' => 'checkout/create',
+            'agreement.execute' => 'checkout/execute',
+            'agreement.query' => 'checkout/agreement/status',
+            'agreement.cancel' => 'checkout/agreement/cancel',
+            'agreementPayment.create' => 'checkout/create',
+            'agreementPayment.execute' => 'checkout/execute',
+        ];
     }
 }

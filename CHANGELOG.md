@@ -5,6 +5,33 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.2.0] - 2026-12-02
+
+### Added
+
+- **`Bkash::fake()`**: test double that keeps real services (validation,
+  guards, safe execution, events) but replaces the HTTP transport with canned
+  responses. Includes `withResponse()`, `failWith()` (error-code scenarios),
+  and assertions `assertCalled` / `assertNotCalled` / `assertNothingSent` /
+  `assertExecuted`.
+- **Refund eligibility checker**: `RefundService::eligibility()` validates
+  bKash rules locally (Completed state, refundable amount, max 10 partial
+  refunds, 60-day window) before sending a request.
+- **`bkash:reconcile`**: compares stored payments with the live Query API
+  and reports status/trxId/amount mismatches; `--export` writes a CSV report;
+  non-zero exit code on mismatch for scheduled audits.
+- **`bkash:webhook-simulate`**: dispatches a sample `WebhookReceived` locally
+  for listener development, plus a `WebhookFailed` event dispatched on
+  webhook rejections for alerting.
+- **Payment Links**: `Bkash::paymentLink()->create()` produces signed,
+  expiring invoice URLs backed by a hosted pay page (`BKASH_PAYMENT_LINKS_ENABLED`),
+  with publishable views.
+- **Admin panel (opt-in)**: minimal dashboard + payments list at
+  `/bkash/admin` behind your own middleware/RBAC (`BKASH_ADMIN_ENABLED`).
+- **Postman collection** covering every supported endpoint.
+- **GitHub Actions CI** (PHP 8.2–8.4 × Laravel 10–12) with Pint style checks,
+  and an `UPGRADING.md` guide.
+
 ## [0.1.0] - 2026-12-02
 
 First tagged release: secure bKash Tokenized Checkout integration for Laravel.

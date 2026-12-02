@@ -85,6 +85,32 @@ return [
         'enabled' => env('BKASH_WEBHOOKS_ENABLED', false),
     ],
 
+    /*
+    |--------------------------------------------------------------------------
+    | Payment Links (opt-in)
+    |--------------------------------------------------------------------------
+    | Signed, expiring "invoice links": Bkash::paymentLink()->create([...])
+    | returns a URL you can share with a customer; opening it shows a
+    | hosted pay page and starts a bKash payment on confirm.
+    */
+    'payment_links' => [
+        'enabled' => env('BKASH_PAYMENT_LINKS_ENABLED', false),
+        'expiry_days' => 7,
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Admin Panel (opt-in)
+    |--------------------------------------------------------------------------
+    | Minimal publishable dashboard (BKASH_ADMIN_ENABLED). Route access is
+    | controlled by the middleware list, so RBAC stays in your app:
+    | e.g. ['web', 'auth', 'can:view-bkash-admin'].
+    */
+    'admin' => [
+        'enabled' => env('BKASH_ADMIN_ENABLED', false),
+        'middleware' => ['web', 'auth'],
+    ],
+
     'features' => [
         'persist_payments' => env('BKASH_PERSIST_PAYMENTS', false),
         'log_requests' => env('BKASH_LOG_REQUESTS', false),

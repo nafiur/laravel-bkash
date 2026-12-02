@@ -1,6 +1,8 @@
 <?php
 
-uses(Nafiur\Bkash\Tests\TestCase::class)->in('Feature', 'Unit');
+use Nafiur\Bkash\Tests\TestCase;
+
+uses(TestCase::class)->in('Feature', 'Unit');
 
 // Shared Http::fake() response bodies for feature tests.
 

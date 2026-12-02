@@ -7,7 +7,7 @@ use Nafiur\Bkash\Client\Versions\V2;
 use Nafiur\Bkash\Exceptions\BkashException;
 
 it('builds v2 endpoint urls', function () {
-    $profile = new V2();
+    $profile = new V2;
 
     expect($profile->url('payment.create'))->toBe('/v2/tokenized-checkout/payment/create')
         ->and($profile->url('token.grant'))->toBe('/v2/tokenized-checkout/auth/grant-token')
@@ -15,14 +15,14 @@ it('builds v2 endpoint urls', function () {
 });
 
 it('builds legacy v1.2.0-beta endpoint urls', function () {
-    $profile = new V1_2Beta();
+    $profile = new V1_2Beta;
 
     expect($profile->url('payment.create'))->toBe('/v1.2.0-beta/tokenized/checkout/create')
         ->and($profile->url('payment.query'))->toBe('/v1.2.0-beta/tokenized/checkout/payment/status');
 });
 
 it('translates legacy request keys to the wire format', function () {
-    $profile = new V1_2Beta();
+    $profile = new V1_2Beta;
 
     $wire = $profile->translateRequest([
         'paymentId' => 'TR1',
@@ -42,7 +42,7 @@ it('translates legacy request keys to the wire format', function () {
 });
 
 it('translates legacy response keys to canonical v2 keys', function () {
-    $profile = new V1_2Beta();
+    $profile = new V1_2Beta;
 
     $canonical = $profile->translateResponse([
         'statusCode' => '0000',
@@ -62,7 +62,7 @@ it('translates legacy response keys to canonical v2 keys', function () {
 });
 
 it('builds legacy agreement endpoints on shared paths', function () {
-    $profile = new V1_2Beta();
+    $profile = new V1_2Beta;
 
     // Legacy has no dedicated agreement create/execute paths; they share
     // the payment endpoints, discriminated by the `mode` body field.
@@ -73,7 +73,7 @@ it('builds legacy agreement endpoints on shared paths', function () {
 });
 
 it('injects the legacy mode discriminator per endpoint', function () {
-    $profile = new V1_2Beta();
+    $profile = new V1_2Beta;
 
     expect($profile->prepareRequest('agreement.create', ['payerReference' => '01700000000']))
         ->toBe(['payerReference' => '01700000000', 'mode' => '0000'])
@@ -116,7 +116,7 @@ it('registers and resolves custom version profiles', function () {
         }
     };
 
-    $registry = new VersionRegistry();
+    $registry = new VersionRegistry;
     $registry->register('v3', $profile);
 
     expect($registry->has('v3'))->toBeTrue()
@@ -127,11 +127,11 @@ it('throws for unknown versions and endpoints', function (callable $fn, string $
     expect($fn)->toThrow(BkashException::class, $message);
 })->with([
     'unknown version' => [
-        fn () => (new VersionRegistry())->resolve('v99'),
+        fn () => (new VersionRegistry)->resolve('v99'),
         'Unknown bKash API version [v99]',
     ],
     'unknown endpoint' => [
-        fn () => (new V2())->url('payment.magic'),
+        fn () => (new V2)->url('payment.magic'),
         'Unknown bKash endpoint [payment.magic]',
     ],
 ]);

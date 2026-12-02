@@ -17,6 +17,9 @@ A modern, secure, and developer-friendly Laravel package for **bKash Tokenized C
 * **Auth & Capture** — Create payments with `intent: authorization`, then `capture()` or `void()` them.
 * **Verified Webhooks** — SNS-signature-verified webhook receiver with subscription confirmation and replay protection.
 * **Optional Persistence** — Publishable migration + model to store payments, with a `bkash:sync-payments` recovery command.
+* **Payment Links** — Signed, expiring invoice URLs with a hosted pay page.
+* **Reconciliation & Admin** — `bkash:reconcile` mismatch report (+CSV export) and an opt-in minimal admin dashboard.
+* **Testing-first** — `Bkash::fake()` runs real services (validation, guards, events) against canned responses.
 * **Typed DTOs & Domain Exceptions** — Clean `PaymentResponse` and `RefundResponse` objects plus granular exceptions (`BkashAuthException`, `BkashPaymentException`, `BkashRefundException`).
 * **Multi-Account & Multi-Tenant Ready** — Switch accounts via `Bkash::account('secondary')` or pass runtime credentials.
 * **Secure by Default** — `executeSafely()` follows official bKash guidance (Query fallback on timeout/already-completed), local duplicate-refund guard (10-minute window), and a token rate-limit guard (max 2 grant calls/hour).
@@ -333,6 +336,124 @@ Schedule it for reliable recovery:
 // routes/console.php
 Schedule::command('bkash:sync-payments --limit=200')->everyTenMinutes();
 ```
+
+---
+
+## Reconciliation
+
+`bkash:reconcile` compares stored payments with the live Query Payment API and reports mismatches (status/trxId/amount), optionally as CSV:
+
+```bash
+php artisan bkash:reconcile [--days=7] [--limit=500] [--export=report.csv] [--account=default]
+```
+
+Exits non-zero when mismatches are found — ideal for a scheduled audit job.
+
+## Refund Eligibility
+
+Check bKash's refund rules locally before sending a request (Completed state, amount within limits, ≤10 partial refunds, within 60 days):
+
+```php
+[$payment, $refundStatus] = [Bkash::payment()->query($id), Bkash::refund()->status($id, $trxId)];
+
+$result = Bkash::refund()->eligibility($payment, 50, $refundStatus);
+// ['eligible' => bool, 'reasons' => string[]]
+```
+
+---
+
+## Payment Links
+
+Share a signed, expiring "invoice link" with a customer — they open a hosted pay page and confirm:
+
+```env
+BKASH_PAYMENT_LINKS_ENABLED=true
+```
+
+```php
+$url = Bkash::paymentLink()->create([
+    'amount' => 500,
+    'invoice' => 'INV-100',
+    'name' => 'Optional Customer Name',
+    'expires_at' => now()->addDays(3), // default: 7 days
+]);
+
+// Send $url by SMS/email. Invalid/expired links return 410 automatically.
+```
+
+The views are publishable for customization:
+
+```bash
+php artisan vendor:publish --tag=bkash-views
+```
+
+---
+
+## Admin Panel (Opt-in)
+
+A minimal dashboard with stats and a payments table at `/bkash/admin`:
+
+```env
+BKASH_ADMIN_ENABLED=true
+```
+
+Access control stays in your hands — configure the route middleware:
+
+```php
+'admin' => ['middleware' => ['web', 'auth', 'can:view-bkash-admin']],
+```
+
+Requires persistence to show data (see [Optional Persistence](#optional-persistence)).
+
+---
+
+## Webhook Simulator
+
+Develop and test your `WebhookReceived` listeners locally without a real webhook:
+
+```bash
+php artisan bkash:webhook-simulate --paymentId=TR001 --trxId=TRX9 --status=Completed --amount=100
+```
+
+Rejected/tampered notifications dispatch `WebhookFailed` — listen to it for alerting:
+
+```php
+use Nafiur\Bkash\Events\WebhookFailed;
+
+Event::listen(WebhookFailed::class, fn ($e) => Log::warning('bKash webhook rejected: ' . $e->reason));
+```
+
+---
+
+## Testing Your App
+
+`Bkash::fake()` replaces only the HTTP transport — real services keep running, so validation, duplicate-refund guards, safe execution and events are all exercised in your tests:
+
+```php
+use Nafiur\Bkash\Facades\Bkash;
+
+public function test_order_is_paid(): void
+{
+    $fake = Bkash::fake();
+
+    $this->post('/checkout', ['amount' => 100, 'invoice' => 'INV-1']);
+
+    $fake->assertCalled('payment.create');
+    $fake->assertExecuted('TRFAKE0001');
+}
+
+public function test_insufficient_balance_is_handled(): void
+{
+    Bkash::fake()->failWith('payment.execute', '2003', 'Insufficient Balance');
+    // ... assert your retry/failure handling
+}
+```
+
+Available on the fake: `withResponse()`, `failWith()`, `assertCalled()`, `assertNotCalled()`, `assertNothingSent()`, `assertExecuted()`.
+
+## Postman Collection
+
+A ready-made Postman collection for all covered endpoints lives in [`postman/bkash-tokenized-checkout-v2.postman_collection.json`](./postman/bkash-tokenized-checkout-v2.postman_collection.json) — set the collection variables and explore the raw API alongside the package.
 
 ---
 

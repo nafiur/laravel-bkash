@@ -11,7 +11,7 @@ use Nafiur\Bkash\Events\WebhookReceived;
  */
 function signedEnvelope(array $overrides = []): array
 {
-    $keyPem = file_get_contents(__DIR__ . '/../fixtures/webhook-test-key.pem');
+    $keyPem = file_get_contents(__DIR__.'/../fixtures/webhook-test-key.pem');
 
     $envelope = array_merge([
         'Type' => 'Notification',
@@ -46,7 +46,7 @@ function serveWebhookCert(): void
 {
     Http::fake([
         '*amazonaws.com*cert.pem' => Http::response(
-            file_get_contents(__DIR__ . '/../fixtures/webhook-test-cert.pem')
+            file_get_contents(__DIR__.'/../fixtures/webhook-test-cert.pem')
         ),
     ]);
 }
@@ -94,7 +94,7 @@ it('confirms a subscription by visiting the subscribe url', function () {
 
     Http::fake([
         '*amazonaws.com*cert.pem' => Http::response(
-            file_get_contents(__DIR__ . '/../fixtures/webhook-test-cert.pem')
+            file_get_contents(__DIR__.'/../fixtures/webhook-test-cert.pem')
         ),
         '*amazonaws.com*subscribe*' => Http::response('OK'),
     ]);

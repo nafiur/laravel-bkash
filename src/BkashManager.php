@@ -7,6 +7,7 @@ use Nafiur\Bkash\Client\TokenManager;
 use Nafiur\Bkash\Client\VersionProfile;
 use Nafiur\Bkash\Client\VersionRegistry;
 use Nafiur\Bkash\Services\AgreementService;
+use Nafiur\Bkash\Services\PaymentLinkService;
 use Nafiur\Bkash\Services\PaymentService;
 use Nafiur\Bkash\Services\RefundService;
 
@@ -67,6 +68,11 @@ class BkashManager
     public function refund(): RefundService
     {
         return new RefundService($this->client(), $this->config);
+    }
+
+    public function paymentLink(): PaymentLinkService
+    {
+        return new PaymentLinkService($this->config);
     }
 
     protected function profile(): VersionProfile

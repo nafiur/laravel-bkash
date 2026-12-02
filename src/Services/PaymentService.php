@@ -53,6 +53,7 @@ class PaymentService
     public function execute(string $paymentId): PaymentResponse
     {
         $response = $this->client->post('payment.execute', ['paymentId' => $paymentId], BkashPaymentException::class);
+
         return PaymentResponse::fromArray($response);
     }
 
@@ -65,40 +66,22 @@ class PaymentService
     {
         try {
             return $this->execute($paymentId);
-        } catch (ConnectionException | BkashPaymentException $e) {
+        } catch (ConnectionException|BkashPaymentException $e) {
             return $this->recoverFromExecuteFailure($paymentId, $e);
         }
-    }
-
-    protected function recoverFromExecuteFailure(string $paymentId, Throwable $e): PaymentResponse
-    {
-        if ($e instanceof BkashPaymentException
-            && ! in_array($e->errorCode(), self::EXECUTE_ALREADY_COMPLETED, true)) {
-            throw $e;
-        }
-
-        try {
-            $payment = $this->query($paymentId);
-
-            if ($payment->isCompleted()) {
-                return $payment;
-            }
-        } catch (Throwable) {
-            // Query failed too; fall through and surface the original error.
-        }
-
-        throw $e;
     }
 
     public function query(string $paymentId): PaymentResponse
     {
         $response = $this->client->post('payment.query', ['paymentId' => $paymentId], BkashPaymentException::class);
+
         return PaymentResponse::fromArray($response);
     }
 
     public function search(string $trxId): PaymentResponse
     {
         $response = $this->client->post('payment.search', ['trxId' => $trxId], BkashPaymentException::class);
+
         return PaymentResponse::fromArray($response);
     }
 
@@ -131,9 +114,30 @@ class PaymentService
         return PaymentResponse::fromArray($response);
     }
 
+    protected function recoverFromExecuteFailure(string $paymentId, Throwable $e): PaymentResponse
+    {
+        if ($e instanceof BkashPaymentException
+            && ! in_array($e->errorCode(), self::EXECUTE_ALREADY_COMPLETED, true)) {
+            throw $e;
+        }
+
+        try {
+            $payment = $this->query($paymentId);
+
+            if ($payment->isCompleted()) {
+                return $payment;
+            }
+        } catch (Throwable) {
+            // Query failed too; fall through and surface the original error.
+        }
+
+        throw $e;
+    }
+
     protected function defaultCallbackUrl(): string
     {
         $account = $this->config['accounts'][$this->account] ?? [];
-        return (string) ($account['callback_url'] ?? config('app.url') . '/bkash/callback');
+
+        return (string) ($account['callback_url'] ?? config('app.url').'/bkash/callback');
     }
 }

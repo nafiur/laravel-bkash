@@ -8,8 +8,6 @@ abstract class AbstractVersionProfile implements VersionProfile
 {
     public function __construct(protected array $endpointOverrides = []) {}
 
-    abstract protected function defaultEndpoints(): array;
-
     public function requestKeyMap(): array
     {
         return [];
@@ -41,7 +39,7 @@ abstract class AbstractVersionProfile implements VersionProfile
             );
         }
 
-        return rtrim($this->baseUri(), '/') . '/' . ltrim((string) $endpoints[$logical], '/');
+        return rtrim($this->baseUri(), '/').'/'.ltrim((string) $endpoints[$logical], '/');
     }
 
     /**
@@ -83,4 +81,6 @@ abstract class AbstractVersionProfile implements VersionProfile
     {
         return $this->translateRequest($payload);
     }
+
+    abstract protected function defaultEndpoints(): array;
 }

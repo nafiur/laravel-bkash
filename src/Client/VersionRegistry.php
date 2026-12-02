@@ -60,7 +60,7 @@ class VersionRegistry
     {
         if (! isset($this->profiles[$name])) {
             throw new BkashException(
-                "Unknown bKash API version [{$name}]. Registered versions: " . implode(', ', $this->registered()) . '.',
+                "Unknown bKash API version [{$name}]. Registered versions: ".implode(', ', $this->registered()).'.',
                 0,
                 'UNKNOWN_VERSION',
                 ['version' => $name]
@@ -74,7 +74,7 @@ class VersionRegistry
         }
 
         if (is_string($profile)) {
-            return new $profile();
+            return new $profile;
         }
 
         return $profile;

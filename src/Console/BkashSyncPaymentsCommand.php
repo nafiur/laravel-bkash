@@ -63,7 +63,7 @@ class BkashSyncPaymentsCommand extends Command
                 $this->newLine();
                 $this->components->twoColumnDetail(
                     "Failed [{$payment->payment_id}]",
-                    '<fg=red;options=bold>' . mb_substr($e->getMessage(), 0, 80) . '</>'
+                    '<fg=red;options=bold>'.mb_substr($e->getMessage(), 0, 80).'</>'
                 );
             }
 
@@ -73,11 +73,11 @@ class BkashSyncPaymentsCommand extends Command
         $this->output->progressFinish();
 
         $this->components->twoColumnDetail('Payments checked', (string) $payments->count());
-        $this->components->twoColumnDetail('Status updated', '<fg=green;options=bold>' . $updated . '</>');
+        $this->components->twoColumnDetail('Status updated', '<fg=green;options=bold>'.$updated.'</>');
         $this->components->twoColumnDetail('Unchanged', (string) $unchanged);
 
         if ($failed > 0) {
-            $this->components->twoColumnDetail('Failed', '<fg=red;options=bold>' . $failed . '</>');
+            $this->components->twoColumnDetail('Failed', '<fg=red;options=bold>'.$failed.'</>');
         }
 
         return $failed > 0 ? self::FAILURE : self::SUCCESS;

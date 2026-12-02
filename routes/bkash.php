@@ -1,14 +1,30 @@
 <?php
 
 use Illuminate\Support\Facades\Route;
+use Nafiur\Bkash\Http\Controllers\BkashAdminController;
 use Nafiur\Bkash\Http\Controllers\BkashCallbackController;
 use Nafiur\Bkash\Http\Controllers\BkashWebhookController;
+use Nafiur\Bkash\Http\Controllers\PaymentLinkController;
 
 Route::group([
     'prefix' => config('bkash.routes.prefix', 'bkash'),
     'middleware' => config('bkash.routes.middleware', ['web']),
 ], function () {
     Route::get('/callback', [BkashCallbackController::class, 'callback'])->name('bkash.callback');
+
+    // Signed payment link pages (opt-in; the controller 404s when disabled).
+    Route::get('/link/{payload}', [PaymentLinkController::class, 'show'])->name('bkash.link.show');
+    Route::post('/link/{payload}', [PaymentLinkController::class, 'pay'])->name('bkash.link.pay');
+});
+
+// Admin panel (opt-in, middleware-controlled). The controller 404s when
+// disabled; access control lives in the configured middleware.
+Route::group([
+    'prefix' => config('bkash.routes.prefix', 'bkash').'/admin',
+    'middleware' => config('bkash.admin.middleware', ['web', 'auth']),
+], function () {
+    Route::get('/', [BkashAdminController::class, 'index'])->name('bkash.admin.dashboard');
+    Route::get('/payments', [BkashAdminController::class, 'payments'])->name('bkash.admin.payments');
 });
 
 // Webhook notifications come from bKash's SNS topic, not from a browser
@@ -16,6 +32,6 @@ Route::group([
 // Signature verification happens inside the controller, which also returns
 // 404 unless webhooks are enabled.
 Route::post(
-    '/' . config('bkash.routes.prefix', 'bkash') . '/webhook',
+    '/'.config('bkash.routes.prefix', 'bkash').'/webhook',
     [BkashWebhookController::class, '__invoke']
 )->name('bkash.webhook');

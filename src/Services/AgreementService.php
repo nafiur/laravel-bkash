@@ -136,7 +136,7 @@ class AgreementService
     {
         try {
             return $this->executeCharge($paymentId);
-        } catch (ConnectionException | BkashPaymentException $e) {
+        } catch (ConnectionException|BkashPaymentException $e) {
             if ($e instanceof BkashPaymentException
                 && ! in_array($e->errorCode(), self::CHARGE_ALREADY_COMPLETED, true)) {
                 throw $e;
@@ -161,6 +161,7 @@ class AgreementService
     protected function defaultCallbackUrl(): string
     {
         $account = $this->config['accounts'][$this->account] ?? [];
-        return (string) ($account['callback_url'] ?? config('app.url') . '/bkash/callback');
+
+        return (string) ($account['callback_url'] ?? config('app.url').'/bkash/callback');
     }
 }

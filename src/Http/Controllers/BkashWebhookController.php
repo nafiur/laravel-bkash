@@ -6,6 +6,7 @@ use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
+use Nafiur\Bkash\Events\WebhookFailed;
 use Nafiur\Bkash\Events\WebhookReceived;
 use Nafiur\Bkash\Exceptions\BkashWebhookException;
 use Throwable;
@@ -40,33 +41,6 @@ class BkashWebhookController extends Controller
      */
     protected const REPLAY_TTL_HOURS = 24;
 
-    public function __invoke(Request $request)
-    {
-        if (! config('bkash.webhooks.enabled', false)) {
-            return response('Not found.', 404);
-        }
-
-        $envelope = $request->input();
-
-        if (! is_array($envelope) || $envelope === []) {
-            return response('Invalid webhook payload.', 400);
-        }
-
-        $type = (string) $request->header('X-Amz-Sns-Message-Type', (string) ($envelope['Type'] ?? ''));
-
-        try {
-            $this->verifySignature($envelope);
-        } catch (BkashWebhookException) {
-            return response('Invalid webhook signature.', 401);
-        }
-
-        return match ($type) {
-            'SubscriptionConfirmation' => $this->confirmSubscription($envelope),
-            'Notification' => $this->handleNotification($envelope),
-            default => response('Unsupported webhook message type.', 400),
-        };
-    }
-
     protected function confirmSubscription(array $envelope): mixed
     {
         $subscribeUrl = (string) ($envelope['SubscribeURL'] ?? '');
@@ -88,7 +62,7 @@ class BkashWebhookController extends Controller
 
         // Replay protection: SNS redelivers notifications; process each
         // MessageId exactly once.
-        $cacheKey = 'bkash_webhook_' . hash('sha256', $messageId);
+        $cacheKey = 'bkash_webhook_'.hash('sha256', $messageId);
         $store = Cache::store($this->cacheStore());
 
         if ($messageId !== '' && $store->has($cacheKey)) {
@@ -204,7 +178,7 @@ class BkashWebhookController extends Controller
      */
     protected function fetchCert(string $certUrl): string
     {
-        $cacheKey = 'bkash_webhook_cert_' . hash('sha256', $certUrl);
+        $cacheKey = 'bkash_webhook_cert_'.hash('sha256', $certUrl);
         $store = Cache::store($this->cacheStore());
 
         return (string) $store->remember(
@@ -217,5 +191,35 @@ class BkashWebhookController extends Controller
     protected function cacheStore(): ?string
     {
         return config('bkash.cache.store');
+    }
+
+    public function __invoke(Request $request)
+    {
+        if (! config('bkash.webhooks.enabled', false)) {
+            return response('Not found.', 404);
+        }
+
+        $envelope = $request->input();
+
+        if (! is_array($envelope) || $envelope === []) {
+            return response('Invalid webhook payload.', 400);
+        }
+
+        $type = (string) $request->header('X-Amz-Sns-Message-Type', (string) ($envelope['Type'] ?? ''));
+
+        try {
+            $this->verifySignature($envelope);
+        } catch (BkashWebhookException $e) {
+            // Surface rejections for alerting before denying the request.
+            event(new WebhookFailed($e->getMessage(), $envelope));
+
+            return response('Invalid webhook signature.', 401);
+        }
+
+        return match ($type) {
+            'SubscriptionConfirmation' => $this->confirmSubscription($envelope),
+            'Notification' => $this->handleNotification($envelope),
+            default => response('Unsupported webhook message type.', 400),
+        };
     }
 }

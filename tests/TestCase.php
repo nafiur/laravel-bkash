@@ -15,7 +15,7 @@ class TestCase extends Orchestra
     protected function defineEnvironment($app): void
     {
         // Required by the `web` middleware group (EncryptCookies) in callback route tests.
-        $app['config']->set('app.key', 'base64:' . base64_encode(random_bytes(32)));
+        $app['config']->set('app.key', 'base64:'.base64_encode(random_bytes(32)));
 
         // In-memory database for the persistence / sync tests.
         $app['config']->set('database.default', 'testing');
@@ -24,6 +24,9 @@ class TestCase extends Orchestra
             'database' => ':memory:',
             'prefix' => '',
         ]);
+
+        // The admin panel's default `auth` middleware has no user in tests.
+        $app['config']->set('bkash.admin.middleware', ['web']);
 
         $app['config']->set('bkash.accounts.default', [
             'app_key' => 'test-app-key',
@@ -36,6 +39,6 @@ class TestCase extends Orchestra
 
     protected function defineDatabaseMigrations(): void
     {
-        $this->loadMigrationsFrom(__DIR__ . '/../database/migrations');
+        $this->loadMigrationsFrom(__DIR__.'/../database/migrations');
     }
 }
