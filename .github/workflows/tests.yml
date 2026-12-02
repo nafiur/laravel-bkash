@@ -14,34 +14,13 @@ jobs:
       matrix:
         php: [8.2, 8.3, 8.4, 8.5]
         laravel: [10.*, 11.*, 12.*, 13.*]
-        stability: [prefer-stable]
-        include:
-          # Testbench major per Laravel major.
-          - laravel: 10.*
-            testbench: ^8.23
-          - laravel: 11.*
-            testbench: ^9.0
-          - laravel: 12.*
-            testbench: ^10.0
-          - laravel: 13.*
-            testbench: ^11.0
-          # Pest major per Laravel major. Pest 5 requires PHP 8.4+,
-          # so PHP 8.2/8.3 combinations resolve through Pest 2/3/4.
-          - laravel: 10.*
-            pest: ^2.0
-          - laravel: 11.*
-            pest: ^3.0
-          - laravel: 12.*
-            pest: ^4.0
-          - laravel: 13.*
-            pest: ^4.0
         exclude:
           # Laravel 12/13 require PHP 8.3+.
           - laravel: 12.*
             php: 8.2
           - laravel: 13.*
             php: 8.2
-          # Old Pest lines on PHP 8.5.
+          # Laravel 10/11 support PHP only up to 8.3/8.4.
           - laravel: 10.*
             php: 8.5
           - laravel: 11.*
@@ -61,12 +40,13 @@ jobs:
 
       - name: Install dependencies
         run: |
-          composer require "laravel/framework:${{ matrix.laravel }}" "orchestra/testbench:${{ matrix.testbench }}" --no-interaction --no-update
-          composer require "pestphp/pest:${{ matrix.pest }}" "pestphp/pest-plugin-laravel:${{ matrix.pest }}" --dev --no-interaction --no-update
+          composer require "laravel/framework:${{ matrix.laravel }}" --no-interaction --no-update
+          # Our composer constraints cover testbench ^8.23-^11 + pest ^2-^5;
+          # composer resolves the matching testbench/pest for this matrix cell.
           # --no-blocking: Laravel 10/11 are EOL and carry security advisories;
           # we still verify the package against them. Runtime apps should
           # prefer supported framework versions.
-          composer update --${{ matrix.stability }} --prefer-dist --no-interaction --no-blocking
+          composer update --prefer-dist --no-interaction --no-blocking
 
       - name: Code style (Pint)
         run: vendor/bin/pint --test
