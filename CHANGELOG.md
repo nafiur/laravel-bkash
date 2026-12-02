@@ -9,6 +9,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Laravel 13 support**: `illuminate/*` constraints accept `^13.0`; dev
+  toolchain widened (testbench `^11`, Pest `^4`/`^5`, pest-plugin-laravel
+  `^4`/`^5`); PHPStan upgraded to `^2.2`. Suite green on Laravel 13 +
+  Pest 5; CI matrix extended to PHP 8.2–8.5 × Laravel 10–13.
+  **Package runtime still requires PHP `^8.2`; Laravel 13 itself needs PHP `^8.3`.**
 - **`Bkash::withCredentials()`**: per-tenant runtime credentials with an
   isolated, namespaced token cache — multi-tenant apps never share tokens
   between tenants or configured accounts.

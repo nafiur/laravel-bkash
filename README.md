@@ -32,7 +32,7 @@ A modern, secure, and developer-friendly Laravel package for **bKash Tokenized C
 ## Requirements
 
 * **PHP:** `^8.2`
-* **Laravel:** `^10.0` | `^11.0` | `^12.0`
+* **Laravel:** `^10.0` | `^11.0` | `^12.0` | `^13.0`
 
 ---
 
