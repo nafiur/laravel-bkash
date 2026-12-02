@@ -38,6 +38,11 @@ class BkashServiceProvider extends ServiceProvider
             __DIR__.'/../resources/views' => resource_path('views/vendor/bkash'),
         ], 'bkash-views');
 
+        $this->publishes([
+            __DIR__.'/../stubs/PaymentWebhookListener.php' => app_path('Listeners/PaymentWebhookListener.php'),
+            __DIR__.'/../stubs/BkashPaymentSuccessful.php' => app_path('Notifications/BkashPaymentSuccessful.php'),
+        ], 'bkash-stubs');
+
         if (config('bkash.routes.enabled', true)) {
             $this->loadRoutesFrom(__DIR__.'/../routes/bkash.php');
         }

@@ -90,7 +90,7 @@ class BkashManager
 
     public function refund(): RefundService
     {
-        return new RefundService($this->client(), $this->config);
+        return new RefundService($this->client(), $this->config, $this->account);
     }
 
     public function paymentLink(): PaymentLinkService

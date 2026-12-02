@@ -10,6 +10,7 @@ use Nafiur\Bkash\Events\AgreementCreated;
 use Nafiur\Bkash\Events\AgreementExecuted;
 use Nafiur\Bkash\Exceptions\BkashAgreementException;
 use Nafiur\Bkash\Exceptions\BkashPaymentException;
+use Nafiur\Bkash\Models\BkashAgreement;
 use Throwable;
 
 /**
@@ -60,6 +61,11 @@ class AgreementService
         ], BkashAgreementException::class);
 
         $agreement = AgreementResponse::fromArray($response);
+
+        if ($this->shouldPersist()) {
+            BkashAgreement::record($agreement, $this->account);
+        }
+
         event(new AgreementExecuted($agreement));
 
         return $agreement;
@@ -163,5 +169,10 @@ class AgreementService
         $account = $this->config['accounts'][$this->account] ?? [];
 
         return (string) ($account['callback_url'] ?? config('app.url').'/bkash/callback');
+    }
+
+    protected function shouldPersist(): bool
+    {
+        return (bool) ($this->config['features']['persist_payments'] ?? false);
     }
 }

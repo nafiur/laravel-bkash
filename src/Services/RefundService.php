@@ -8,6 +8,7 @@ use Nafiur\Bkash\Client\BkashHttpClient;
 use Nafiur\Bkash\DTOs\PaymentResponse;
 use Nafiur\Bkash\DTOs\RefundResponse;
 use Nafiur\Bkash\Exceptions\BkashRefundException;
+use Nafiur\Bkash\Models\BkashRefund;
 
 class RefundService
 {
@@ -20,6 +21,7 @@ class RefundService
     public function __construct(
         protected BkashHttpClient $client,
         protected array $config = [],
+        protected string $account = 'default',
     ) {}
 
     public function refund(array $data): RefundResponse
@@ -42,6 +44,10 @@ class RefundService
 
         $response = $this->client->post('refund.create', $payload, BkashRefundException::class);
         $refund = RefundResponse::fromArray($response);
+
+        if ($this->shouldPersist()) {
+            BkashRefund::record($refund, $this->account);
+        }
 
         $this->rememberDuplicate($payload);
 
@@ -190,5 +196,10 @@ class RefundService
     protected function cacheStore(): ?string
     {
         return $this->config['cache']['store'] ?? null;
+    }
+
+    protected function shouldPersist(): bool
+    {
+        return (bool) ($this->config['features']['persist_payments'] ?? false);
     }
 }

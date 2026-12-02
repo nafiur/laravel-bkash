@@ -316,7 +316,7 @@ Event::listen(WebhookReceived::class, function (WebhookReceived $event) {
 
 ## Optional Persistence
 
-Store payment states locally (useful for recovery and reconciliation):
+Store payment/refund/agreement/webhook state locally (useful for recovery, reconciliation and audit):
 
 ```bash
 php artisan vendor:publish --tag=bkash-migrations
@@ -332,7 +332,10 @@ BKASH_PERSIST_PAYMENTS=true
 With the feature enabled:
 
 - The built-in callback route upserts each executed payment into `bkash_payments`
-- Your own code can record any response: `Nafiur\Bkash\Models\BkashPayment::record($payment, $account)`
+- Successful refunds are upserted into `bkash_refunds` (`RefundService`)
+- Executed agreements are upserted into `bkash_agreements` (`AgreementService::execute()`)
+- Verified webhooks are stored in `bkash_webhooks` (rejected ones never reach the table)
+- Your own code can record any response: `BkashPayment::record()`, `BkashRefund::record()`, `BkashAgreement::record()`, `BkashWebhook::record()`
 
 ### Recover Unresolved Payments
 
@@ -437,6 +440,18 @@ The views are publishable for customization:
 ```bash
 php artisan vendor:publish --tag=bkash-views
 ```
+
+---
+
+## Ready-made Stubs
+
+Get a head start on listeners and notifications — publishes a verified-webhook listener and a "payment successful" mail notification into your app:
+
+```bash
+php artisan vendor:publish --tag=bkash-stubs
+```
+
+This creates `app/Listeners/PaymentWebhookListener.php` (wire it to `WebhookReceived` in `Event::discover()`) and `app/Notifications/BkashPaymentSuccessful.php` — both fully commented and ready to adapt.
 
 ---
 

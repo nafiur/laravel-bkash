@@ -9,6 +9,7 @@ use Illuminate\Support\Facades\Http;
 use Nafiur\Bkash\Events\WebhookFailed;
 use Nafiur\Bkash\Events\WebhookReceived;
 use Nafiur\Bkash\Exceptions\BkashWebhookException;
+use Nafiur\Bkash\Models\BkashWebhook;
 use Throwable;
 
 /**
@@ -56,7 +57,7 @@ class BkashWebhookController extends Controller
         return response()->noContent();
     }
 
-    protected function handleNotification(array $envelope): mixed
+    protected function handleNotification(array $envelope, string $type): mixed
     {
         $messageId = (string) ($envelope['MessageId'] ?? '');
 
@@ -73,6 +74,10 @@ class BkashWebhookController extends Controller
 
         if ($message !== []) {
             event(new WebhookReceived($message, $envelope));
+
+            if (config('bkash.features.persist_payments', false)) {
+                BkashWebhook::record($message, $envelope, $type);
+            }
         }
 
         if ($messageId !== '') {
@@ -218,7 +223,7 @@ class BkashWebhookController extends Controller
 
         return match ($type) {
             'SubscriptionConfirmation' => $this->confirmSubscription($envelope),
-            'Notification' => $this->handleNotification($envelope),
+            'Notification' => $this->handleNotification($envelope, $type),
             default => response('Unsupported webhook message type.', 400),
         };
     }

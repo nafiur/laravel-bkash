@@ -19,6 +19,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Redacted request logging**: opt-in (`BKASH_LOGGING_ENABLED`) debug log
   line per API call with secrets redacted and a correlation id carried into
   thrown exceptions for support tracing.
+- **Full persistence coverage**: publishable migrations + models for
+  `bkash_refunds`, `bkash_agreements` and `bkash_webhooks` alongside
+  `bkash_payments`; successful refunds, executed agreements and verified
+  webhooks are recorded behind `BKASH_PERSIST_PAYMENTS` (rejected webhooks
+  are never stored).
+- **Publishable stubs** (`--tag=bkash-stubs`): commented webhook listener
+  and payment-successful mail notification for a quick start.
+- **Repo docs**: `SECURITY.md` (policy + shipped safety measures) and
+  `CONTRIBUTING.md` (dev setup, PR checklist, design ground rules).
 - **PHPStan** (level 5) + `phpstan.neon`; config gained `logging.enabled`
   / `logging.channel` (replaces the unused `features.log_requests` /
   `logging.channel` placeholders).
