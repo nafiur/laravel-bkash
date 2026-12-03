@@ -82,7 +82,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   atomic versioned releases, supports local and GitHub sources, and ships
   sidebar groups, table of contents, search, code highlighting, version
   switching, `llms.txt` and an hourly scheduled refresh. New
-  `php artisan docs:check` validates relative links.
+  `php artisan docs:check` validates relative links and
+  `php artisan docs:export` builds a static site for Cloudflare Pages
+  (client-side search, sitemap, robots and 404).
 - **README "Limits & bKash-side Requirements"**: one table of what the
   package does vs what bKash controls (fee settlement, true no-approval
   recurring, server-side product enablement, callback trust, payout,

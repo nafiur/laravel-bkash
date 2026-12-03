@@ -20,7 +20,7 @@ The canonical changelog lives in the package repository:
 - Laravel 13 support.
 - Safe `http.retry` wiring.
 - README “Limits & bKash-side requirements”.
-- Docs source in `docs/` plus a Spatie-style Laravel docs app (versioned releases, search, `llms.txt`).
+- Docs source in `docs/` plus a Spatie-style Laravel docs app (versioned releases, search, `llms.txt`, static export for Cloudflare Pages).
 
 ## Versioning
 
