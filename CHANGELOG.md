@@ -9,6 +9,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Per-feature toggles**: `bkash.features.*` env — `BKASH_PAYMENTS_ENABLED`,
+  `BKASH_REFUNDS_ENABLED`, `BKASH_AGREEMENTS_ENABLED`,
+  `BKASH_RECURRING_ENABLED`, `BKASH_DYNAMIC_CHARGING_ENABLED` (default
+  on); disabling throws `BkashException` `FEATURE_DISABLED`. Payment
+  Links keep `BKASH_PAYMENT_LINKS_ENABLED`. Feature flag != bKash
+  server-side product access.
 - **Dynamic Charging**: `Bkash::dynamicCharging()` — service-fee engine
   (`FeeModel` fixed/percentage/slab, `FeeSlab` tiers, min/max caps,
   customer share → `FeeBreakdown`), applies total on `payment/create`,
@@ -66,6 +72,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **PHPStan** (level 5) + `phpstan.neon`; config gained `logging.enabled`
   / `logging.channel` (replaces the unused `features.log_requests` /
   `logging.channel` placeholders).
+
+### Fixed
+
+- **Agreement execute contract**: `POST /agreement/execute` takes
+  **`agreementId`** (returned by Create Agreement; callback sends
+  `agreementId`, NOT `paymentID`!). `AgreementService::execute()` now
+  posts `agreementId` (param renamed `$agreementId`); V2 passthrough;
+  legacy `v1.2.0-beta` shared `checkout/execute` renames
+  `agreementID`→`paymentID`. `executeCharge()` (payment-with-agreement)
+  separately still uses `paymentID`. `Bkash::fake()` `agreement.create`
+  adds `agreementId`.
 
 ## [0.2.0] - 2026-12-02
 

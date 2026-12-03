@@ -261,7 +261,8 @@ Charge returning customers with a single PIN using the Tokenized Checkout agreem
 $agreement = Bkash::agreement()->create('01700000000'); // payer reference (e.g. customer MSISDN)
 
 // 2. After the success callback, finalize it and store the agreementId.
-$agreement = Bkash::agreement()->execute($paymentId);
+//    NOTE: callback sends `agreementId`, NOT paymentID; POST /agreement/execute takes `agreementId`!
+$agreement = Bkash::agreement()->execute($agreementId);
 $agreementId = $agreement->agreementId(); // save this with the customer
 ```
 
@@ -527,6 +528,36 @@ BkashRequestLog::where('endpoint', 'payment.create')->where('account', 'default'
 - a logging failure (e.g. missing table) **never breaks payment handling**
 
 ---
+
+## Feature Toggles
+
+Payments, refunds, agreements, recurring payments, dynamic charging and payment links are **on by default**. Disable any individually (e.g. for staged rollouts or a read-only mode):
+
+```env
+BKASH_PAYMENTS_ENABLED=true
+BKASH_REFUNDS_ENABLED=true
+BKASH_AGREEMENTS_ENABLED=true
+BKASH_RECURRING_ENABLED=true
+BKASH_DYNAMIC_CHARGING_ENABLED=true
+BKASH_PAYMENT_LINKS_ENABLED=true
+```
+
+Setting a flag to `false` makes the matching `Bkash::*()` throw `BkashException` with code `FEATURE_DISABLED`:
+
+```php
+try {
+    Bkash::recurring()->chargeScheduled([...]);
+} catch (\Nafiur\Bkash\Exceptions\BkashException $e) {
+    if ($e->errorCode() === 'FEATURE_DISABLED') { /* feature off */ }
+}
+```
+
+Notes:
+
+- **`refunds`** = `Bkash::refund()`, **`dynamic_charging`** still needs `payments` enabled, **`recurring`** needs `agreements` enabled
+- **Payment Links** separately: `BKASH_PAYMENT_LINKS_ENABLED` controls the package **routes + pay page** (404 when off); `Bkash::paymentLink()` service factory always available
+- route-level flags also exist: `BKASH_ROUTES_ENABLED`, `BKASH_ADMIN_ENABLED`, `BKASH_WEBHOOKS_ENABLED`, `BKASH_PERSIST_PAYMENTS`
+- a package flag doesn't grant **bKash-server-side** product access — Dynamic Charging / Recurring / Agreements / Refunds must be enabled on your bKash merchant too
 
 ## Payment Links
 
