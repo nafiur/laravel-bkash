@@ -7,8 +7,10 @@ use Nafiur\Bkash\Client\TokenManager;
 use Nafiur\Bkash\Client\VersionProfile;
 use Nafiur\Bkash\Client\VersionRegistry;
 use Nafiur\Bkash\Services\AgreementService;
+use Nafiur\Bkash\Services\DynamicChargingService;
 use Nafiur\Bkash\Services\PaymentLinkService;
 use Nafiur\Bkash\Services\PaymentService;
+use Nafiur\Bkash\Services\RecurringPaymentService;
 use Nafiur\Bkash\Services\RefundService;
 
 class BkashManager
@@ -96,6 +98,16 @@ class BkashManager
     public function paymentLink(): PaymentLinkService
     {
         return new PaymentLinkService($this->config);
+    }
+
+    public function dynamicCharging(): DynamicChargingService
+    {
+        return new DynamicChargingService($this->payment());
+    }
+
+    public function recurring(): RecurringPaymentService
+    {
+        return new RecurringPaymentService($this->agreement());
     }
 
     protected function profile(): VersionProfile

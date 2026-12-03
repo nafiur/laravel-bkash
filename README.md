@@ -394,6 +394,51 @@ It renames colliding source tables, creates our schema, copies data with key map
 
 ---
 
+## Dynamic Charging
+
+bKash has **no separate Dynamic Charging endpoint** — fees ride on `payment/create`. This service computes a **service fee** (`fixed` / `percentage` / `slab` + min/max caps + customer share), applies the total, and forwards `subMerchantName` + `merchantAssociationInfo` for aggregators:
+
+```php
+use Nafiur\Bkash\DynamicCharging\{FeeRule, FeeModel, FeeSlab};
+
+[$payment, $breakdown] = Bkash::dynamicCharging()->create(
+    ['amount' => 100, 'invoice' => 'INV-1',
+     'sub_merchant_name' => 'ShopX',                       // aggregators
+     'merchantAssociationInfo' => ['MI' => 'MID54', 'RF' => '123456789']], // TLV or raw string
+    new FeeRule(model: FeeModel::Percentage, percentage: 5, customerShare: 0.5),
+);
+// $breakdown->totalCharged, ->customerFee, ->merchantFee, ->merchantReceives ...
+
+// Or just compute (nothing sent):
+$breakdown = Bkash::dynamicCharging()->quote(100, new FeeRule(model: FeeModel::Fixed, fee: 10));
+```
+
+**`merchantAssociationInfo`** TLV (2-letter tag + 2-digit length + value; tags **MI/MW/RF**): `MI05MID54RF09123456789`. Encode an array with `MerchantAssociationInfo::encode([...])`.
+
+> Note: which party actually pays/settles the fee on bKash's side depends on your **merchant agreement with bKash**. `FeeBreakdown` computes what to charge + what you receive so you can apply your model.
+
+## Recurring Payment
+
+Saved **Agreement** + payment-with-agreement on a schedule, without re-collecting wallet + OTP. Schedule it yourself with Laravel:
+
+```php
+Bkash::recurring()->chargeScheduled([
+    'agreement_id' => $sub->agreement_id,
+    'amount' => $sub->amount,
+    'invoice' => 'SUB-'.$sub->id.'-'.now()->format('Ymd'), // unique per occurrence!
+]);
+// = payment-with-agreement create + executeChargeSafely (query fallback)
+```
+
+```php
+// routes/console.php — run `php artisan schedule:work`
+Schedule::call(fn () => /* chargeScheduled(...) for each due subscriber */ null)->monthly();
+```
+
+`Bkash::recurring()->charge()` / `execute()` also available. **Note:** full "no approval at all" recurring depends on your bKash **Recurring Payment** product setup; API-wise this issues + executes a payment-with-agreement safely. Agreements can be cancelled (`Bkash::agreement()->cancel()`).
+
+---
+
 ## Reconciliation
 
 `bkash:reconcile` compares stored payments with the live Query Payment API and reports mismatches (status/trxId/amount), optionally as CSV:

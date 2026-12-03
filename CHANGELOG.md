@@ -9,6 +9,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Dynamic Charging**: `Bkash::dynamicCharging()` — service-fee engine
+  (`FeeModel` fixed/percentage/slab, `FeeSlab` tiers, min/max caps,
+  customer share → `FeeBreakdown`), applies total on `payment/create`,
+  forwards `subMerchantName` + `merchantAssociationInfo`, and TLV encoder
+  `MerchantAssociationInfo::encode()` (tags MI/MW/RF). No separate
+  endpoint; settlement per merchant/bKash agreement.
+- **Recurring Payment**: `Bkash::recurring()` (`RecurringPaymentService`)
+  — saved-Agreement scheduled charges `charge()`/`chargeScheduled()`
+  (+ `executeChargeSafely`), Laravel-scheduler friendly. Full no-approval
+  recurring depends on bKash Recurring Payment product setup.
 - **`bkash:production-check`**: read-only production-hardening audit +
   ready scheduling snippets (advisory, always exit 0).
 - **Auto `view-bkash-admin` gate**: package registers a sensible default
@@ -21,7 +31,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   status, duration ms, redacted request/response, error, failed flag)
   via `BkashRequestLog`; independent of file logging, secrets never
   stored, and logging can never break payment handling.
-- **kash:migrate-data**: one-command migration from 	heihasan/laravel-bkash / polashmahmud/bkash data tables (collision-safe rename, key mapping, counts, source preserved); guide MIGRATING.md.
+- **`bkash:migrate-data`**: one-command migration from `theihasan/laravel-bkash` / `polashmahmud/bkash` data tables (collision-safe rename, key mapping, counts, source preserved); guide `MIGRATING.md`.
 - **Premium publishable admin theme**: `bkash::layouts.admin` `@yield` + partials; dashboard KPIs + 6-month inflow/outflow, payments search, refunds + approval-gated refund form, health + live token; optional `BKASH_ADMIN_ENABLED`.
 - **Configurable callback redirect**: `bkash.routes.callback_redirect`
   (`BKASH_CALLBACK_REDIRECT`, default `/`) and `callback_redirect_failed`

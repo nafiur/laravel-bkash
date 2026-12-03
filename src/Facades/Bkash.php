@@ -13,6 +13,8 @@ use Nafiur\Bkash\Testing\BkashFake;
  * @method static \Nafiur\Bkash\Services\AgreementService agreement()
  * @method static \Nafiur\Bkash\Services\RefundService refund()
  * @method static \Nafiur\Bkash\Services\PaymentLinkService paymentLink()
+ * @method static \Nafiur\Bkash\Services\DynamicChargingService dynamicCharging()
+ * @method static \Nafiur\Bkash\Services\RecurringPaymentService recurring()
  */
 class Bkash extends Facade
 {
