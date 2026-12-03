@@ -140,5 +140,14 @@ return [
 
     'features' => [
         'persist_payments' => env('BKASH_PERSIST_PAYMENTS', false),
+
+        // Per-feature switches (default: enabled). Disabling a feature
+        // makes its Bkash::*() service throw FEATURE_DISABLED; it does
+        // NOT remove app routes or bKash-server-side product access.
+        'payments' => env('BKASH_PAYMENTS_ENABLED', true),
+        'refunds' => env('BKASH_REFUNDS_ENABLED', true),
+        'agreements' => env('BKASH_AGREEMENTS_ENABLED', true),
+        'recurring' => env('BKASH_RECURRING_ENABLED', true),
+        'dynamic_charging' => env('BKASH_DYNAMIC_CHARGING_ENABLED', true),
     ],
 ];

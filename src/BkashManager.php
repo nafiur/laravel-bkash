@@ -6,6 +6,7 @@ use Nafiur\Bkash\Client\BkashHttpClient;
 use Nafiur\Bkash\Client\TokenManager;
 use Nafiur\Bkash\Client\VersionProfile;
 use Nafiur\Bkash\Client\VersionRegistry;
+use Nafiur\Bkash\Exceptions\BkashException;
 use Nafiur\Bkash\Services\AgreementService;
 use Nafiur\Bkash\Services\DynamicChargingService;
 use Nafiur\Bkash\Services\PaymentLinkService;
@@ -82,19 +83,30 @@ class BkashManager
 
     public function payment(): PaymentService
     {
+        $this->ensureFeature('payments');
+
         return new PaymentService($this->client(), $this->config, $this->account);
     }
 
     public function agreement(): AgreementService
     {
+        $this->ensureFeature('agreements');
+
         return new AgreementService($this->client(), $this->config, $this->account);
     }
 
     public function refund(): RefundService
     {
+        $this->ensureFeature('refunds');
+
         return new RefundService($this->client(), $this->config, $this->account);
     }
 
+    /**
+     * Payment Links. The `bkash.payment_links.enabled` flag controls
+     * the package's pay routes + pay page; this factory always returns
+     * the service.
+     */
     public function paymentLink(): PaymentLinkService
     {
         return new PaymentLinkService($this->config);
@@ -102,12 +114,31 @@ class BkashManager
 
     public function dynamicCharging(): DynamicChargingService
     {
+        $this->ensureFeature('dynamic_charging');
+
         return new DynamicChargingService($this->payment());
     }
 
     public function recurring(): RecurringPaymentService
     {
+        $this->ensureFeature('recurring');
+
         return new RecurringPaymentService($this->agreement());
+    }
+
+    /**
+     * Throw when a feature is explicitly disabled in bkash.features.
+     */
+    protected function ensureFeature(string $name, bool $default = true): void
+    {
+        if (! ($this->config['features'][$name] ?? $default)) {
+            throw new BkashException(
+                "bKash feature [{$name}] is disabled.",
+                0,
+                'FEATURE_DISABLED',
+                ['feature' => $name]
+            );
+        }
     }
 
     protected function profile(): VersionProfile
