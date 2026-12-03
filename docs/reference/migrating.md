@@ -1,6 +1,6 @@
 ---
 title: Migrating
-weight: 4
+weight: 2
 ---
 
 Moving to `nafiur/laravel-bkash` from another bKash package — or upgrading — **and keeping your existing data**.

@@ -187,7 +187,7 @@ UI হবে package-এর **optional module** হিসেবে, যাতে
 
 ## 10. Security, Compliance & Access Control
 
-> Details/canonical rules: [security-and-dx](./security-and-dx)
+> Details/canonical rules: [Security](../operations/security)
 
 - **Callback verification:** callback blindly trust নয়; Query/Execute/status + expected invoice/amount match।
 - **Webhook verification:** signature/HMAC verification, replay protection, invalid reject।
