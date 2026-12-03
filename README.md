@@ -610,7 +610,12 @@ BKASH_ADMIN_ENABLED=true
 - `/bkash/admin` — **Dashboard**: KPI cards (total / completed / unresolved / completed volume / refunded / net), **6-month inflow vs outflow chart**, cash-flow summary, latest payments
 - `/bkash/admin/payments` — **searchable + status-filtered** payments table
 - `/bkash/admin/refunds` — refund history + **new-refund form** (goes through the `refundIfEligible()` approval gate; `sku` + `reason` required)
-- `/bkash/admin/health` — account/credential checklist, mode, API version, base URL, feature flags, **live token check** button
+- /bkash/admin/agreements — saved agreements + cancel
+- /bkash/admin/recurring — saved agreements + charge-now + scheduling hint
+- /bkash/admin/dynamic-charging — service-fee payment form
+- /bkash/admin/webhooks — verified webhook log
+- /bkash/admin/logs — redacted kash_logs audit
+- /bkash/admin/health — account/credential checklist, mode, API version, base URL, feature flags, **live token check** button
 
 Access control stays in your hands — configure the route middleware:
 
