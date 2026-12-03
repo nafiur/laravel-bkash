@@ -10,6 +10,9 @@ use Nafiur\Bkash\DTOs\RefundResponse;
  *
  * @property string|null $transaction_status
  * @property string|null $payment_id
+ * @property string|null $amount
+ * @property \Carbon\CarbonInterface|null $created_at
+ * @property \Carbon\CarbonInterface|null $updated_at
  *
  * @method static \Illuminate\Database\Eloquent\Builder latest()
  * @method static self updateOrCreate(array $attributes, array $values = [])

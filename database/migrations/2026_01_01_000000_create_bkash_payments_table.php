@@ -8,6 +8,10 @@ return new class extends Migration
 {
     public function up(): void
     {
+        if (Schema::hasTable('bkash_payments')) {
+            return;
+        }
+
         Schema::create('bkash_payments', function (Blueprint $table) {
             $table->id();
 

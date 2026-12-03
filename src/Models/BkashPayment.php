@@ -17,6 +17,7 @@ use Nafiur\Bkash\DTOs\PaymentResponse;
  * @property string|null $trx_id
  * @property string|null $merchant_invoice_number
  * @property string|null $amount
+ * @property CarbonInterface|null $created_at
  * @property CarbonInterface|null $updated_at
  *
  * @method static \Illuminate\Database\Eloquent\Builder latest()

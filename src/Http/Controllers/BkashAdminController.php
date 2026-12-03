@@ -145,7 +145,9 @@ class BkashAdminController extends Controller
         ]);
 
         try {
-            $refund = Bkash::refund()->refund($validated);
+            // Approval gate: re-checks live payment + refund history
+            // against bKash's rules before anything reaches bKash.
+            [$refund] = Bkash::refund()->refundIfEligible($validated);
         } catch (BkashException $e) {
             return back()
                 ->withInput()
@@ -154,7 +156,7 @@ class BkashAdminController extends Controller
 
         return redirect()
             ->route('bkash.admin.refunds')
-            ->with('bkash_success', 'Refund processed' . ($refund->refundTrxId() ? " ({$refund->refundTrxId()})" : '') . '.');
+            ->with('bkash_success', 'Refund processed'.($refund->refundTrxId() ? " ({$refund->refundTrxId()})" : '').'.');
     }
 
     public function health(Request $request)
@@ -192,7 +194,7 @@ class BkashAdminController extends Controller
             'baseUrl' => (string) ($sandbox ? config('bkash.urls.sandbox') : config('bkash.urls.production')),
             'persistence' => $this->hasPersistence(),
             'webhooksEnabled' => (bool) config('bkash.webhooks.enabled', false),
-            'loggingEnabled' => (bool) config('bkash.features.log_requests', false),
+            'loggingEnabled' => (bool) config('bkash.logging.enabled', false),
         ]);
     }
 
@@ -207,7 +209,7 @@ class BkashAdminController extends Controller
         } catch (BkashAuthException $e) {
             return redirect()
                 ->route('bkash.admin.health', ['account' => $account])
-                ->with('bkash_error', 'Live token check failed: ' . $e->getMessage());
+                ->with('bkash_error', 'Live token check failed: '.$e->getMessage());
         }
 
         return redirect()
