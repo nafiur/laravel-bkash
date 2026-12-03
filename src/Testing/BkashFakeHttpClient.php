@@ -53,10 +53,15 @@ class BkashFakeHttpClient extends BkashHttpClient
                 'bkashURL' => 'https://sandbox.payment.bkash.com/fake-redirect',
                 'transactionStatus' => 'Initiated',
             ],
+            'agreementPayment.create' => [
+                'statusCode' => '0000',
+                'paymentId' => 'TRFAKEAGR1',
+                'bkashURL' => 'https://sandbox.payment.bkash.com/fake-redirect',
+                'transactionStatus' => 'Initiated',
+            ],
             'payment.execute', 'agreementPayment.execute', 'payment.query', 'payment.search' => [
                 'statusCode' => '0000',
-                'paymentId' => 'TRFAKE0001',
-                'trxId' => 'TRXFAKE0001',
+                'paymentId' => 'TRFAKE0001',                'trxId' => 'TRXFAKE0001',
                 'transactionStatus' => 'Completed',
                 'amount' => '100',
                 'currency' => 'BDT',
