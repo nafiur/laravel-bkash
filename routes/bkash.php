@@ -29,6 +29,14 @@ Route::group([
     Route::post('/refunds', [BkashAdminController::class, 'storeRefund'])->name('bkash.admin.refunds.store');
     Route::get('/health', [BkashAdminController::class, 'health'])->name('bkash.admin.health');
     Route::post('/health/token', [BkashAdminController::class, 'testToken'])->name('bkash.admin.health.token');
+    Route::get('/agreements', [BkashAdminController::class, 'agreements'])->name('bkash.admin.agreements');
+    Route::post('/agreements/cancel', [BkashAdminController::class, 'cancelAgreement'])->name('bkash.admin.agreements.cancel');
+    Route::get('/recurring', [BkashAdminController::class, 'recurring'])->name('bkash.admin.recurring');
+    Route::post('/recurring/charge', [BkashAdminController::class, 'chargeRecurring'])->name('bkash.admin.recurring.charge');
+    Route::get('/dynamic-charging', [BkashAdminController::class, 'dynamicCharging'])->name('bkash.admin.dynamic-charging');
+    Route::post('/dynamic-charging', [BkashAdminController::class, 'storeDynamicCharging'])->name('bkash.admin.dynamic-charging.store');
+    Route::get('/webhooks', [BkashAdminController::class, 'webhooks'])->name('bkash.admin.webhooks');
+    Route::get('/logs', [BkashAdminController::class, 'logs'])->name('bkash.admin.logs');
 });
 
 // Webhook notifications come from bKash's SNS topic, not from a browser

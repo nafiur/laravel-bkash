@@ -6,11 +6,16 @@ use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
 use Illuminate\Support\Facades\Schema;
 use Nafiur\Bkash\Client\TokenManager;
+use Nafiur\Bkash\DynamicCharging\FeeModel;
+use Nafiur\Bkash\DynamicCharging\FeeRule;
 use Nafiur\Bkash\Exceptions\BkashAuthException;
 use Nafiur\Bkash\Exceptions\BkashException;
 use Nafiur\Bkash\Facades\Bkash;
+use Nafiur\Bkash\Models\BkashAgreement;
 use Nafiur\Bkash\Models\BkashPayment;
 use Nafiur\Bkash\Models\BkashRefund;
+use Nafiur\Bkash\Models\BkashRequestLog;
+use Nafiur\Bkash\Models\BkashWebhook;
 
 /**
  * Publishable admin panel: dashboard with KPI cards, transaction history chart,
@@ -215,6 +220,193 @@ class BkashAdminController extends Controller
         return redirect()
             ->route('bkash.admin.health', ['account' => $account])
             ->with('bkash_success', "Live token check succeeded for account [{$account}].");
+    }
+
+    public function agreements(Request $request)
+    {
+        $this->ensureEnabled();
+
+        $persistence = $this->hasPersistence() && Schema::hasTable('bkash_agreements');
+        $search = trim((string) $request->query('q', ''));
+        $status = trim((string) $request->query('status', ''));
+
+        $agreements = $persistence
+            ? BkashAgreement::query()
+                ->when($search !== '', fn ($q) => $q->where(function ($x) use ($search) {
+                    $x->where('agreement_id', 'like', "%{$search}%")->orWhere('payer_account', 'like', "%{$search}%");
+                }))
+                ->when($status !== '', fn ($q) => $q->where('agreement_status', $status))
+                ->latest()->paginate(25)->withQueryString()
+            : collect();
+
+        return view('bkash::admin-agreements', [
+            'sandbox' => (bool) config('bkash.sandbox', true),
+            'apiVersion' => (string) config('bkash.api_version', 'v2'),
+            'persistence' => $persistence,
+            'agreements' => $agreements,
+            'search' => $search,
+            'status' => $status,
+        ]);
+    }
+
+    public function cancelAgreement(Request $request)
+    {
+        $this->ensureEnabled();
+
+        $validated = $request->validate(['agreement_id' => ['required', 'string']]);
+
+        try {
+            Bkash::agreement()->cancel($validated['agreement_id']);
+        } catch (BkashException $e) {
+            return back()->with('bkash_error', $e->getMessage());
+        }
+
+        return back()->with('bkash_success', 'Agreement cancelled.');
+    }
+
+    public function recurring(Request $request)
+    {
+        $this->ensureEnabled();
+
+        $persistence = $this->hasPersistence() && Schema::hasTable('bkash_agreements');
+        $search = trim((string) $request->query('q', ''));
+
+        // Recurring charges run against saved (Completed) agreements.
+        $agreements = $persistence
+            ? BkashAgreement::query()
+                ->where('agreement_status', 'Completed')
+                ->when($search !== '', fn ($q) => $q->where('agreement_id', 'like', "%{$search}%"))
+                ->latest()->paginate(25)->withQueryString()
+            : collect();
+
+        return view('bkash::admin-recurring', [
+            'sandbox' => (bool) config('bkash.sandbox', true),
+            'apiVersion' => (string) config('bkash.api_version', 'v2'),
+            'persistence' => $persistence,
+            'agreements' => $agreements,
+            'search' => $search,
+            'recurringEnabled' => (bool) config('bkash.features.recurring', true) && (bool) config('bkash.features.agreements', true),
+        ]);
+    }
+
+    public function chargeRecurring(Request $request)
+    {
+        $this->ensureEnabled();
+
+        $validated = $request->validate([
+            'agreement_id' => ['required', 'string'],
+            'amount' => ['required', 'numeric', 'min:0.01'],
+            'invoice' => ['required', 'string', 'max:255'],
+        ]);
+
+        try {
+            // creates a payment-with-agreement; execution safe with query fallback
+            $payment = Bkash::recurring()->chargeScheduled($validated);
+        } catch (BkashException $e) {
+            return back()->withInput()->with('bkash_error', $e->getMessage());
+        }
+
+        return back()->with('bkash_success', 'Recurring charge created'.($payment->trxId() ? " ({$payment->trxId()})" : '.'));
+    }
+
+    public function dynamicCharging(Request $request)
+    {
+        $this->ensureEnabled();
+
+        return view('bkash::admin-dynamic-charging', [
+            'sandbox' => (bool) config('bkash.sandbox', true),
+            'apiVersion' => (string) config('bkash.api_version', 'v2'),
+            'enabled' => (bool) config('bkash.features.dynamic_charging', true) && (bool) config('bkash.features.payments', true),
+        ]);
+    }
+
+    public function storeDynamicCharging(Request $request)
+    {
+        $this->ensureEnabled();
+
+        $validated = $request->validate([
+            'amount' => ['required', 'numeric', 'min:0.01'],
+            'invoice' => ['required', 'string', 'max:255'],
+            'payer_reference' => ['nullable', 'string', 'max:32'],
+            'fee_model' => ['required', 'in:fixed,percentage,slab'],
+            'fee' => ['nullable', 'numeric', 'min:0'],
+            'percentage' => ['nullable', 'numeric', 'min:0'],
+            'customer_share' => ['nullable', 'numeric', 'min:0', 'max:1'],
+            'sub_merchant_name' => ['nullable', 'string', 'max:80'],
+        ]);
+
+        try {
+            $rule = new FeeRule(
+                model: FeeModel::from($validated['fee_model']),
+                fee: (float) ($validated['fee'] ?? 0),
+                percentage: (float) ($validated['percentage'] ?? 0),
+                customerShare: (float) ($validated['customer_share'] ?? 1),
+            );
+
+            [$payment, $breakdown] = Bkash::dynamicCharging()->create([
+                'amount' => $validated['amount'],
+                'invoice' => $validated['invoice'],
+                'payer_reference' => $validated['payer_reference'] ?: '01929918378',
+                'sub_merchant_name' => $validated['sub_merchant_name'] ?? null,
+            ], $rule);
+        } catch (BkashException $e) {
+            return back()->withInput()->with('bkash_error', $e->getMessage());
+        }
+
+        // Real payment: send customer to bKash to pay. Fake/no URL: show breakdown.
+        if ($payment->bkashUrl()) {
+            return redirect()->away($payment->bkashUrl());
+        }
+
+        return back()->with('bkash_success', 'Dynamic Charging payment created. Total charged: '.number_format($breakdown->totalCharged, 2));
+    }
+
+    public function webhooks(Request $request)
+    {
+        $this->ensureEnabled();
+
+        $persistence = $this->hasPersistence() && Schema::hasTable('bkash_webhooks');
+        $search = trim((string) $request->query('q', ''));
+
+        $webhooks = $persistence
+            ? BkashWebhook::query()
+                ->when($search !== '', fn ($q) => $q->where('payment_id', 'like', "%{$search}%")->orWhere('trx_id', 'like', "%{$search}%"))
+                ->latest()->paginate(25)->withQueryString()
+            : collect();
+
+        return view('bkash::admin-webhooks', [
+            'sandbox' => (bool) config('bkash.sandbox', true),
+            'apiVersion' => (string) config('bkash.api_version', 'v2'),
+            'persistence' => $persistence,
+            'webhooks' => $webhooks,
+            'search' => $search,
+        ]);
+    }
+
+    public function logs(Request $request)
+    {
+        $this->ensureEnabled();
+
+        $hasTable = Schema::hasTable('bkash_logs');
+        $failedOnly = $request->boolean('failed');
+        $search = trim((string) $request->query('q', ''));
+
+        $logs = $hasTable
+            ? BkashRequestLog::query()
+                ->when($failedOnly, fn ($q) => $q->where('failed', true))
+                ->when($search !== '', fn ($q) => $q->where('endpoint', 'like', "%{$search}%"))
+                ->latest()->paginate(25)->withQueryString()
+            : collect();
+
+        return view('bkash::admin-logs', [
+            'sandbox' => (bool) config('bkash.sandbox', true),
+            'apiVersion' => (string) config('bkash.api_version', 'v2'),
+            'hasTable' => $hasTable,
+            'loggingEnabled' => (bool) config('bkash.logging.database', false),
+            'logs' => $logs,
+            'failedOnly' => $failedOnly,
+            'search' => $search,
+        ]);
     }
 
     /**
