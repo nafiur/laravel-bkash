@@ -364,6 +364,17 @@ Schedule it for reliable recovery:
 Schedule::command('bkash:sync-payments --limit=200')->everyTenMinutes();
 ```
 
+### Migrating From Another bKash Package
+
+Moving from `theihasan/laravel-bkash`, `polashmahmud/bkash`, `karim007/laravel-bkash-tokenize` or `mahedi250/bkash`? After installing this package, back up your DB and run a single command:
+
+```bash
+php artisan bkash:migrate-data --from=theihasan      # bkash_payments + bkash_refunds
+# php artisan bkash:migrate-data --from=polashmahmud # bkashes
+```
+
+It renames colliding source tables, creates our schema, copies data with key mapping, verifies counts, and **never drops your source tables**. karim007/mahedi250 have no own tables — nothing to migrate. See the [Migration Guide](./MIGRATING.md).
+
 ---
 
 ## Reconciliation
@@ -496,11 +507,17 @@ This creates `app/Listeners/PaymentWebhookListener.php` (wire it to `WebhookRece
 
 ## Admin Panel (Opt-in)
 
-A minimal dashboard with stats and a payments table at `/bkash/admin`:
+A **premium, publishable** admin theme at `/bkash/admin` (Blade layout `bkash::layouts.admin` with `@yield` + partials, publishable via `--tag=bkash-views`):
 
 ```env
 BKASH_ADMIN_ENABLED=true
 ```
+
+**Pages:**
+- `/bkash/admin` — **Dashboard**: KPI cards (total / completed / unresolved / completed volume / refunded / net), **6-month inflow vs outflow chart**, cash-flow summary, latest payments
+- `/bkash/admin/payments` — **searchable + status-filtered** payments table
+- `/bkash/admin/refunds` — refund history + **new-refund form** (goes through the `refundIfEligible()` approval gate; `sku` + `reason` required)
+- `/bkash/admin/health` — account/credential checklist, mode, API version, base URL, feature flags, **live token check** button
 
 Access control stays in your hands — configure the route middleware:
 
@@ -508,7 +525,7 @@ Access control stays in your hands — configure the route middleware:
 'admin' => ['middleware' => ['web', 'auth', 'can:view-bkash-admin']],
 ```
 
-Requires persistence to show data (see [Optional Persistence](#optional-persistence)).
+Requires persistence to show data (see [Optional Persistence](#optional-persistence)); each page degrades gracefully when tables are missing.
 
 ---
 
