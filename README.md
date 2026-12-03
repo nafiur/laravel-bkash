@@ -20,7 +20,8 @@ The full guide lives in [`docs/`](./docs) in this repository. Start here:
 - [Security](./docs/operations/security.md)
 
 The same content is rendered by a Spatie-style Laravel docs app in
-[`nafiur/laravel-bkash-docs`](https://github.com/nafiur/laravel-bkash-docs).
+[`nafiur/laravel-bkash-docs`](https://github.com/nafiur/laravel-bkash-docs),
+published at **<https://nafiur.com/documentation/laravel-bkash>**.
 
 ---
 
