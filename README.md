@@ -559,6 +559,38 @@ Notes:
 - route-level flags also exist: `BKASH_ROUTES_ENABLED`, `BKASH_ADMIN_ENABLED`, `BKASH_WEBHOOKS_ENABLED`, `BKASH_PERSIST_PAYMENTS`
 - a package flag doesn't grant **bKash-server-side** product access — Dynamic Charging / Recurring / Agreements / Refunds must be enabled on your bKash merchant too
 
+## Limits & bKash-side Requirements
+
+This package ships the API integration and the app-side safeguards. Some behaviour is owned by bKash and **cannot be changed from code**. They are listed here so you can plan for them before going live.
+
+| Area | What this package does | What bKash controls |
+| --- | --- | --- |
+| **Dynamic Charging settlement** | Computes the fee (`FeeBreakdown`), adds it to the total, sends `subMerchantName` + `merchantAssociationInfo` (TLV `MI`/`MW`/`RF`) on `payment/create` | Who actually bears/settles the service fee (customer vs merchant) is defined in your **merchant agreement** |
+| **Recurring without re-approval** | Saves an agreement, charges via `payment-with-agreement/create` + `executeChargeSafely()` | True "no approval" debits require the **Recurring Payment** product on your merchant account |
+| **Agreements / Refunds / Dynamic Charging** | Feature flag, API service, admin UI | The product must be enabled **server-side** for your merchant; a package flag cannot grant it |
+| **Callback / return URL trust** | Never trusts callback `status`/query params; confirms with Execute or Query (state + amount + invoice) | The callback signature is a hint, not proof; server-to-server confirmation is the source of truth |
+| **Payout / disbursement** | Not implemented (out of scope) | Separate product approval + a dedicated payout API |
+| **Fees, settlement timing, limits** | Surfaces whatever the API returns | Fee rate, T+ schedule, settlement account and transaction limits come from your contract |
+| **Sandbox vs production** | Same code path, different base URL/keys | Sandbox may behave differently or not offer every product; sandbox keys never work in production |
+
+A few practical consequences:
+
+- **Flags are not permissions.** `BKASH_RECURRING_ENABLED=true` only opens the package path. If bKash has not enabled Recurring for your merchant, the call still fails on bKash's side.
+- **Recurring scheduling lives in your app.** The package executes a charge safely; it does not run a scheduler. Use Laravel's scheduler (`Schedule::call(...)->daily()` etc.) with your own idempotency key.
+- **Dynamic Charging has no separate endpoint.** It rides `payment/create`; the fee engine is a calculation helper, not a bKash settlement instruction.
+- **Two logging switches, two jobs.** `BKASH_LOGGING_ENABLED` writes request/response debug to your log channel; `BKASH_LOG_DATABASE` writes redacted audit rows to `bkash_logs`.
+- **`raw` may contain PII.** Redaction covers secrets, not customer data — set your own retention/purge policy for `bkash_payments.raw`, `bkash_webhooks.payload` and `bkash_logs`.
+- **A callback `signature` is not authentication by itself.** Always resolve the final state through Execute/Query (the package does this in `executeSafely()` and the callback/webhook handlers).
+
+### Before go-live: confirm with your bKash relationship manager
+
+- [ ] Merchant account is live (not sandbox) and `BKASH_CALLBACK_URL` is reachable over HTTPS.
+- [ ] Each product you plan to use is enabled: Payments, Refunds, Agreements, Recurring, Dynamic Charging.
+- [ ] Refund rules (window, partial refunds, `sku`/`reason` requirements) match your support flow.
+- [ ] Fee model and who bears the service fee are agreed in writing.
+- [ ] Settlement account, T+ schedule and transaction limits are known.
+- [ ] Production credentials are in `.env` with `BKASH_SANDBOX=false` and `APP_ENV=production`.
+
 ## Payment Links
 
 Share a signed, expiring "invoice link" with a customer — they open a hosted pay page and confirm:

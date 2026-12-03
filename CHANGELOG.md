@@ -73,6 +73,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   / `logging.channel` (replaces the unused `features.log_requests` /
   `logging.channel` placeholders).
 
+### Documentation
+
+- **README "Limits & bKash-side Requirements"**: one table of what the
+  package does vs what bKash controls (fee settlement, true no-approval
+  recurring, server-side product enablement, callback trust, payout,
+  settlement/limits, sandbox parity), practical consequences (flags are
+  not permissions, scheduler lives in your app, two logging switches,
+  `raw` PII retention), and a go-live checklist for your bKash
+  relationship manager.
+
 ### Fixed
 
 - **Agreement execute contract**: `POST /agreement/execute` takes
