@@ -16,7 +16,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   via `BkashRequestLog`; independent of file logging, secrets never
   stored, and logging can never break payment handling.
 - **kash:migrate-data**: one-command migration from 	heihasan/laravel-bkash / polashmahmud/bkash data tables (collision-safe rename, key mapping, counts, source preserved); guide MIGRATING.md.
-- **Premium publishable admin theme**: kash::layouts.admin @yield+partials; dashboard KPIs + 6-month inflow/outflow, payments search, refunds + approval-gated refund form, health + live token; optional BKASH_ADMIN_ENABLED.
+- **Premium publishable admin theme**: `bkash::layouts.admin` `@yield` + partials; dashboard KPIs + 6-month inflow/outflow, payments search, refunds + approval-gated refund form, health + live token; optional `BKASH_ADMIN_ENABLED`.
 - **Configurable callback redirect**: `bkash.routes.callback_redirect`
   (`BKASH_CALLBACK_REDIRECT`, default `/`) and `callback_redirect_failed`
   (`BKASH_CALLBACK_REDIRECT_FAILED`, falls back to `callback_redirect`)
