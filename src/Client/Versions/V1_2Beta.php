@@ -64,6 +64,13 @@ class V1_2Beta extends AbstractVersionProfile
             $payload['mode'] = $mode;
         }
 
+        // Legacy agreement execute shares checkout/execute, which keys on
+        // paymentID, not the v2 `agreementId`.
+        if ($logicalEndpoint === 'agreement.execute' && array_key_exists('agreementID', $payload)) {
+            $payload['paymentID'] = $payload['agreementID'];
+            unset($payload['agreementID']);
+        }
+
         return $payload;
     }
 

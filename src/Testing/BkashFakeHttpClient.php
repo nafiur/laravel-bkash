@@ -96,6 +96,7 @@ class BkashFakeHttpClient extends BkashHttpClient
             'agreement.create' => [
                 'statusCode' => '0000',
                 'paymentId' => 'TRFAKEAGR1',
+                'agreementId' => 'AGMFAKE0001',
                 'bkashURL' => 'https://sandbox.payment.bkash.com/fake-agreement',
                 'agreementStatus' => 'Initiated',
             ],

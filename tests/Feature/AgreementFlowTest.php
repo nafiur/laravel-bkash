@@ -54,7 +54,7 @@ it('executes an agreement and returns the agreementId', function () {
         ->and($agreement->agreementId())->toBe('AGM123');
 
     Http::assertSent(fn ($request) => Str::contains($request->url(), '/agreement/execute')
-        && ($request->data()['paymentId'] ?? null) === 'TRAG1');
+        && ($request->data()['agreementId'] ?? null) === 'TRAG1');
 
     Event::assertDispatched(AgreementExecuted::class, fn ($event) => $event->agreement->agreementId() === 'AGM123');
 });

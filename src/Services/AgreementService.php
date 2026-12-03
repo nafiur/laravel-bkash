@@ -53,11 +53,15 @@ class AgreementService
     /**
      * Finalize an agreement creation request after the success callback.
      * Store the returned agreementId at your end for future charges.
+     *
+     * NOTE official contract: POST /agreement/execute takes `agreementId`
+     * (returned by Create Agreement; callback sends `agreementId`, NOT
+     * paymentID!). $agreementId is that value.
      */
-    public function execute(string $paymentId): AgreementResponse
+    public function execute(string $agreementId): AgreementResponse
     {
         $response = $this->client->post('agreement.execute', [
-            'paymentId' => $paymentId,
+            'agreementId' => $agreementId,
         ], BkashAgreementException::class);
 
         $agreement = AgreementResponse::fromArray($response);
