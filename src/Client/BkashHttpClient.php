@@ -2,6 +2,7 @@
 
 namespace Nafiur\Bkash\Client;
 
+use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Http;
@@ -41,11 +42,11 @@ class BkashHttpClient
         $correlationId = (string) Str::uuid();
         $startedAt = microtime(true);
 
-        $response = $this->request()->post($url, $wirePayload);
+        $response = $this->request($logicalEndpoint)->post($url, $wirePayload);
 
         if ($response->status() === 401) {
             $this->tokenManager->forget();
-            $response = $this->request()->post($url, $wirePayload);
+            $response = $this->request($logicalEndpoint)->post($url, $wirePayload);
         }
 
         $durationMs = (int) round((microtime(true) - $startedAt) * 1000);
@@ -75,19 +76,40 @@ class BkashHttpClient
         }
     }
 
-    protected function request(): PendingRequest
+    protected function request(?string $logicalEndpoint = null): PendingRequest
     {
         $credentials = $this->config['accounts'][$this->account] ?? [];
         $token = $this->tokenManager->getToken();
+        $http = $this->config['http'] ?? [];
+        $retry = max(1, (int) ($http['retry'] ?? 2));
+        $sleepMs = max(0, (int) ($http['retry_sleep_ms'] ?? 200));
 
         return Http::baseUrl($this->baseUrl())
             ->acceptJson()
             ->asJson()
-            ->timeout((int) ($this->config['http']['timeout'] ?? 30))
+            ->timeout((int) ($http['timeout'] ?? 30))
+            // Retry ONLY connection failures, and ONLY safe endpoints.
+            // Money-movement calls (create/execute/capture/void/agreement/
+            // refund) are never blind-retried; executeSafely queries instead.
+            ->retry(
+                $retry,
+                $sleepMs,
+                fn ($exception) => $exception instanceof ConnectionException && $this->isRetryable($logicalEndpoint),
+                throw: false
+            )
             ->withHeaders([
                 'Authorization' => $token,
                 'X-App-Key' => $credentials['app_key'] ?? '',
             ]);
+    }
+
+    protected function isRetryable(?string $logicalEndpoint): bool
+    {
+        $noRetry = ['payment.create', 'payment.execute', 'payment.capture', 'payment.void',
+            'agreement.create', 'agreement.execute', 'agreement.cancel',
+            'agreementPayment.create', 'agreementPayment.execute', 'refund.create'];
+
+        return $logicalEndpoint !== null && ! in_array($logicalEndpoint, $noRetry, true);
     }
 
     protected function hasError(array $data): bool
