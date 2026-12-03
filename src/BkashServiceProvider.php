@@ -5,6 +5,7 @@ namespace Nafiur\Bkash;
 use Illuminate\Support\ServiceProvider;
 use Nafiur\Bkash\Console\BkashHealthCommand;
 use Nafiur\Bkash\Console\BkashInstallCommand;
+use Nafiur\Bkash\Console\BkashMigrateDataCommand;
 use Nafiur\Bkash\Console\BkashReconcileCommand;
 use Nafiur\Bkash\Console\BkashSyncPaymentsCommand;
 use Nafiur\Bkash\Console\BkashWebhookSimulateCommand;
@@ -52,6 +53,7 @@ class BkashServiceProvider extends ServiceProvider
                 BkashInstallCommand::class,
                 BkashHealthCommand::class,
                 BkashSyncPaymentsCommand::class,
+                BkashMigrateDataCommand::class,
                 BkashReconcileCommand::class,
                 BkashWebhookSimulateCommand::class,
             ]);
