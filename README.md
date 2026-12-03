@@ -8,6 +8,22 @@ A modern, secure, and developer-friendly Laravel package for **bKash Tokenized C
 
 ---
 
+## Documentation
+
+The full guide lives in [`docs/`](./docs) in this repository. Start here:
+
+- [Introduction](./docs/introduction.md)
+- [Installation](./docs/installation.md)
+- [Quick start](./docs/quick-start.md)
+- [Payments](./docs/guide/payments.md)
+- [Production](./docs/operations/production.md)
+- [Security](./docs/operations/security.md)
+
+The same content is rendered by a Spatie-style Laravel docs app in
+[`nafiur/laravel-bkash-docs`](https://github.com/nafiur/laravel-bkash-docs).
+
+---
+
 ## Features
 
 * **Tokenized Checkout v2 First** — Built for the latest official bKash v2 API with optional `v1.2.0-beta` (`v1`) compatibility and dynamic endpoint overrides.

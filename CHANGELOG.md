@@ -75,6 +75,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Documentation
 
+- **`docs/` source + Spatie-style docs app**: the full guide now lives in
+  the package repository under `docs/` (Markdown + YAML front matter,
+  folder groups, `_index.md`, `weight` ordering) and is rendered by the
+  separate `laravel-bkash-docs` Laravel app. The app imports branches into
+  atomic versioned releases, supports local and GitHub sources, and ships
+  sidebar groups, table of contents, search, code highlighting, version
+  switching, `llms.txt` and an hourly scheduled refresh. New
+  `php artisan docs:check` validates relative links.
 - **README "Limits & bKash-side Requirements"**: one table of what the
   package does vs what bKash controls (fee settlement, true no-approval
   recurring, server-side product enablement, callback trust, payout,
