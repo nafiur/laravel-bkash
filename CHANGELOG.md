@@ -9,6 +9,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **`bkash:production-check`**: read-only production-hardening audit +
+  ready scheduling snippets (advisory, always exit 0).
+- **Auto `view-bkash-admin` gate**: package registers a sensible default
+  (`canAccessBkashAdmin()` > `is_admin` > any authenticated); **`is_admin`
+  optional**, app re-definition wins; `auth` still required. `bkash-env`
+  publish tag ships `.env.production.example`; **`PRODUCTION.md`** guide.
 - **Database audit log**: opt-in `bkash.logging.database`
   (`BKASH_LOG_DATABASE`) persists every API call to a publishable
   `bkash_logs` table (endpoint, account, version, correlation id, HTTP

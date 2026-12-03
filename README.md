@@ -118,6 +118,23 @@ php artisan bkash:sync-payments [--limit=100] [--account=secondary]
 ```
 Re-queries unresolved (`Initiated`/`Authorized`) payments stored by the persistence feature and updates their status. See [Optional Persistence](#optional-persistence).
 
+```bash
+php artisan bkash:production-check
+```
+**Production-hardening audit** (read-only, advisory). Checks environment (`APP_ENV`, `APP_DEBUG`, HTTPS `APP_URL`, `APP_KEY`, `SESSION_SECURE_COOKIE`), bKash (`BKASH_SANDBOX=false`, `BKASH_APP_KEY`/`BKASH_APP_SECRET`/`BKASH_USERNAME`/`BKASH_PASSWORD`, HTTPS callback), durable cache + async queue, admin `auth` + `can:view-bkash-admin`, `bkash_logs`, and tables — prints PASS/WARN + ready-to-paste scheduling snippets. Always exits 0. Combine with `php artisan bkash:health --live` (≤2 token calls/hour).
+
+```bash
+php artisan vendor:publish --tag=bkash-env
+```
+Ships **`.env.production.example`** (production env template: https, `BKASH_SANDBOX=false`, `BKASH_LOG_DATABASE`, `SESSION_SECURE_COOKIE`, redis cache/queue, admin auth, production URLs...).
+
+**Recommended scheduling** (`routes/console.php`, run `php artisan schedule:work`):
+```php
+Schedule::command('bkash:sync-payments --limit=200')->everyTenMinutes();
+Schedule::command('bkash:reconcile --days=1')->dailyAt('03:00');
+// optional bkash_logs retention purge
+```
+
 ---
 
 ## Quick Start
@@ -524,6 +541,14 @@ Access control stays in your hands — configure the route middleware:
 ```php
 'admin' => ['middleware' => ['web', 'auth', 'can:view-bkash-admin']],
 ```
+
+**`view-bkash-admin` gate is auto-registered** (no need to define it yourself; apps boot after packages, so your own `Gate::define('view-bkash-admin', ...)` still wins). Default logic, in order:
+
+1. `$user->canAccessBkashAdmin()` method, if your User model has one
+2. `$user->is_admin` attribute, **if it exists** (respects `true`/`false`)
+3. **No `is_admin` column/feature in your project? → no error; any authenticated user passes** (`auth` middleware already requires login). Want strictness? Add your own `Gate::define`, or drop `can:view-bkash-admin`.
+
+**`auth` itself you provide** — scaffold `php artisan make:auth`/Breeze or your own login; without `/login` + a logged-in user, `/bkash/admin` returns `302` to `/login`, not `500`.
 
 Requires persistence to show data (see [Optional Persistence](#optional-persistence)); each page degrades gracefully when tables are missing.
 
